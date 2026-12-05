@@ -1,3 +1,2234 @@
-<html>
-HI MY NAME IS VAMSI
-/<html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Shin-chan's Board Exam Buddy 📚</title>
+<!-- ═══ LOGIN PAGE STYLES ═══ -->
+<style>
+/* ── Auth Screen (full-page overlay) ── */
+#auth-screen{
+  position:fixed;inset:0;z-index:9999;
+  background:linear-gradient(135deg,#e53935 0%,#c62828 40%,#1e88e5 100%);
+  display:flex;align-items:center;justify-content:center;
+  padding:16px;overflow-y:auto;
+}
+#auth-screen.hidden{display:none}
+
+.auth-box{
+  background:#fff;border:4px solid #212121;border-radius:24px;
+  box-shadow:8px 8px 0 #212121;
+  width:100%;max-width:440px;padding:32px 28px;
+  position:relative;overflow:hidden;
+}
+.auth-box::before{
+  content:'';position:absolute;top:-40px;right:-40px;
+  width:120px;height:120px;border-radius:50%;
+  background:var(--yellow);opacity:.25;
+}
+.auth-box::after{
+  content:'';position:absolute;bottom:-30px;left:-30px;
+  width:90px;height:90px;border-radius:50%;
+  background:#fce4ec;opacity:.5;
+}
+
+.auth-logo{text-align:center;margin-bottom:24px}
+.auth-logo-title{font-size:1.4rem;font-weight:900;color:var(--accent);text-shadow:2px 2px 0 #21212120;margin-top:8px}
+.auth-logo-sub{font-size:.8rem;color:var(--muted);font-weight:700;margin-top:2px}
+
+/* Role selector */
+.role-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px}
+.role-tab{
+  border:3px solid #bdbdbd;border-radius:14px;padding:14px 10px;cursor:pointer;
+  text-align:center;transition:all .18s;background:#f5f5f5;
+  font-family:'Nunito',sans-serif;
+}
+.role-tab:hover{border-color:var(--accent);background:#fff9e1;transform:translateY(-2px)}
+.role-tab.selected{border-color:var(--accent);background:#fff9e1;box-shadow:0 0 0 3px rgba(229,57,53,.2)}
+.role-tab-icon{font-size:2rem;margin-bottom:5px}
+.role-tab-label{font-size:.88rem;font-weight:900;color:#212121}
+.role-tab-desc{font-size:.7rem;color:var(--muted);font-weight:600;margin-top:2px}
+
+/* Auth tabs (login/register) */
+.auth-tabs{display:flex;border-bottom:2px solid #e0e0e0;margin-bottom:18px}
+.auth-tab{flex:1;padding:9px;text-align:center;cursor:pointer;font-weight:800;font-size:.85rem;color:var(--muted);border:none;background:none;font-family:'Nunito',sans-serif;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .18s}
+.auth-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+.auth-error{background:#ffcdd2;border:2px solid #ef9a9a;border-radius:10px;padding:9px 13px;font-size:.82rem;font-weight:700;color:#c62828;margin-bottom:12px;display:none}
+.auth-error.show{display:block}
+.auth-success{background:#c8e6c9;border:2px solid #81c784;border-radius:10px;padding:9px 13px;font-size:.82rem;font-weight:700;color:#2e7d32;margin-bottom:12px;display:none}
+.auth-success.show{display:block}
+
+.auth-divider{text-align:center;color:var(--muted);font-size:.78rem;font-weight:700;margin:14px 0;position:relative}
+.auth-divider::before,.auth-divider::after{content:'';position:absolute;top:50%;width:42%;height:1px;background:#e0e0e0}
+.auth-divider::before{left:0}.auth-divider::after{right:0}
+
+/* Parent view — read-only badge in topbar */
+.parent-badge{
+  background:var(--accent2);color:#fff;border:2px solid #212121;
+  border-radius:50px;padding:3px 12px;font-size:.75rem;font-weight:900;
+  box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:5px;
+}
+
+/* User menu in topbar */
+.user-menu-wrap{position:relative}
+.user-btn{
+  background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.4);
+  border-radius:50px;padding:5px 12px;cursor:pointer;color:#fff;
+  font-size:.8rem;font-weight:800;font-family:'Nunito',sans-serif;
+  display:flex;align-items:center;gap:6px;transition:all .15s;
+}
+.user-btn:hover{background:rgba(255,255,255,.32)}
+.user-dropdown{
+  position:absolute;top:calc(100% + 8px);right:0;
+  background:#fff;border:3px solid #212121;border-radius:14px;
+  box-shadow:5px 5px 0 #212121;padding:8px;min-width:190px;
+  display:none;z-index:300;
+}
+.user-dropdown.open{display:block}
+.user-dropdown-item{
+  padding:9px 12px;border-radius:10px;cursor:pointer;
+  font-size:.83rem;font-weight:700;display:flex;align-items:center;gap:8px;
+  transition:background .15s;border:none;background:none;width:100%;text-align:left;
+  font-family:'Nunito',sans-serif;color:#212121;
+}
+.user-dropdown-item:hover{background:var(--yellow)}
+.user-dropdown-sep{border:none;border-top:2px dashed #e0e0e0;margin:5px 0}
+
+/* Parent progress view */
+.parent-report-card{
+  background:linear-gradient(135deg,#e3f2fd,#fff);
+  border:3px solid var(--accent2);border-radius:var(--radius);
+  padding:20px;margin-bottom:14px;box-shadow:var(--shadow);
+}
+.parent-report-header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.student-avatar{
+  width:50px;height:50px;border-radius:50%;border:3px solid #212121;
+  background:var(--yellow);display:flex;align-items:center;justify-content:center;
+  font-size:1.5rem;font-weight:900;flex-shrink:0;
+}
+.overall-ring{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.ring-svg{transform:rotate(-90deg)}
+.ring-text{position:absolute;font-size:.9rem;font-weight:900;color:var(--accent)}
+.subject-progress-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:2px dashed #e0e0e0}
+.subject-progress-row:last-child{border-bottom:none}
+.spr-name{font-weight:800;font-size:.86rem;flex:1}
+.spr-bar-wrap{flex:2;background:#f5f5f5;border:2px solid #bdbdbd;border-radius:99px;height:9px;overflow:hidden}
+.spr-bar{height:100%;border-radius:99px;transition:width .5s}
+.spr-pct{font-size:.78rem;font-weight:800;min-width:36px;text-align:right}
+
+/* Manage students (parent) */
+.student-card-mini{
+  display:flex;align-items:center;gap:10px;padding:11px 14px;
+  background:#fff;border:2px solid #212121;border-radius:12px;
+  margin-bottom:9px;cursor:pointer;transition:all .15s;
+  box-shadow:2px 2px 0 #212121;
+}
+.student-card-mini:hover{background:var(--yellow);transform:translate(-1px,-1px);box-shadow:4px 4px 0 #212121}
+.student-card-mini .ava{width:36px;height:36px;border-radius:50%;border:2px solid #212121;background:#fce4ec;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.student-card-mini .info{flex:1}
+.student-card-mini .info .name{font-weight:900;font-size:.88rem}
+.student-card-mini .info .sub{font-size:.72rem;color:var(--muted);font-weight:600}
+</style>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+:root{
+  --bg:#fffde7;--surface:#fff;--surface2:#fff9c4;--border:#f9a825;
+  --accent:#e53935;--accent2:#1e88e5;--accent3:#43a047;
+  --yellow:#fdd835;--orange:#fb8c00;--green:#2e7d32;--red:#c62828;
+  --text:#212121;--muted:#757575;--radius:16px;
+  --shadow:4px 4px 0 #212121;--shadow-sm:2px 2px 0 #212121;
+  font-size:15px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Nunito',system-ui,sans-serif;min-height:100vh}
+a{color:var(--accent)}
+/* ── Shell ── */
+.app-shell{display:flex;flex-direction:column;min-height:100vh}
+.topbar{background:var(--accent);border-bottom:4px solid #212121;padding:0 18px;display:flex;align-items:center;justify-content:space-between;height:62px;position:sticky;top:0;z-index:100;box-shadow:0 4px 0 #212121}
+.topbar-logo{font-weight:900;font-size:1.05rem;color:var(--yellow);display:flex;align-items:center;gap:8px;text-shadow:2px 2px 0 #212121}
+.shin-icon{width:36px;height:36px;flex-shrink:0}
+.nav-tabs{display:flex;gap:5px;flex-wrap:wrap}
+.nav-tab{background:rgba(255,255,255,.18);border:2px solid transparent;color:rgba(255,255,255,.85);cursor:pointer;padding:5px 12px;border-radius:50px;font-size:.8rem;font-weight:800;transition:all .15s;white-space:nowrap;font-family:'Nunito',sans-serif}
+.nav-tab:hover{background:rgba(255,255,255,.32);color:#fff}
+.nav-tab.active{background:var(--yellow);border-color:#212121;color:#212121;box-shadow:var(--shadow-sm)}
+.fun-strip{background:var(--yellow);border-bottom:3px solid #212121;text-align:center;font-size:.72rem;padding:4px;letter-spacing:5px;font-weight:900;overflow:hidden;white-space:nowrap}
+.content{flex:1;padding:22px 18px;max-width:1000px;margin:0 auto;width:100%}
+.page{display:none}.page.active{display:block}
+/* ── Cards ── */
+.card{background:var(--surface);border:3px solid #212121;border-radius:var(--radius);padding:18px;margin-bottom:16px;box-shadow:var(--shadow);position:relative}
+.card-title{font-weight:900;font-size:.95rem;margin-bottom:12px;display:flex;align-items:center;gap:7px;color:var(--accent)}
+/* ── Hero ── */
+.hero{background:linear-gradient(135deg,#e53935,#ef5350);border:3px solid #212121;border-radius:var(--radius);padding:26px 18px;text-align:center;margin-bottom:18px;box-shadow:var(--shadow);overflow:hidden;position:relative}
+.hero-label{font-size:.72rem;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,.8);margin-bottom:5px;font-weight:700}
+.hero-subject{font-size:1.8rem;font-weight:900;color:#fff;text-shadow:2px 2px 0 rgba(0,0,0,.3);margin-bottom:4px}
+.hero-date{color:rgba(255,255,255,.85);font-size:.88rem;margin-bottom:20px;font-weight:600}
+.countdown-row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.countdown-unit{background:#fff;border:3px solid #212121;border-radius:12px;padding:10px 16px;min-width:70px;box-shadow:3px 3px 0 #212121}
+.countdown-num{font-size:1.9rem;font-weight:900;color:var(--accent);line-height:1}
+.countdown-lbl{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:2px;font-weight:700}
+/* ── Exam Grid ── */
+.exam-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.exam-card{background:var(--surface);border:3px solid #212121;border-radius:var(--radius);padding:16px;position:relative;transition:transform .15s,box-shadow .15s;box-shadow:var(--shadow)}
+.exam-card:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #212121}
+.exam-card.next-exam{background:#fff9e1;border-color:var(--accent)}
+.exam-card-badge{position:absolute;top:10px;right:10px;font-size:.65rem;padding:3px 9px;border-radius:50px;font-weight:800;border:2px solid #212121}
+.badge-next{background:var(--yellow);color:#212121}
+.badge-done{background:#c8e6c9;color:#2e7d32}
+.badge-danger{background:#ffcdd2;color:#c62828}
+.exam-card-subject{font-weight:900;font-size:1rem;margin-bottom:3px;padding-right:65px;color:#212121}
+.exam-card-date{font-size:.78rem;color:var(--muted);margin-bottom:8px;font-weight:600}
+.exam-card-countdown{font-size:.82rem;color:var(--accent);font-weight:800}
+.exam-card-progress{margin-top:9px}
+.progress-bar-wrap{background:#f5f5f5;border:2px solid #212121;border-radius:99px;height:9px;overflow:hidden}
+.progress-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--yellow));transition:width .4s}
+.progress-pct{font-size:.7rem;color:var(--muted);margin-top:3px;font-weight:700}
+.exam-card-actions{display:flex;gap:5px;margin-top:10px;flex-wrap:wrap}
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border-radius:50px;border:2px solid #212121;cursor:pointer;font-size:.8rem;font-weight:800;transition:all .15s;font-family:'Nunito',sans-serif}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 #212121}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:var(--shadow-sm)}
+.btn-primary:hover{background:#c62828}
+.btn-secondary{background:#fff;color:#212121}
+.btn-secondary:hover{background:var(--yellow)}
+.btn-blue{background:var(--accent2);color:#fff;box-shadow:var(--shadow-sm)}
+.btn-blue:hover{background:#1565c0}
+.btn-green{background:#43a047;color:#fff;box-shadow:var(--shadow-sm)}
+.btn-green:hover{background:#2e7d32}
+.btn-danger{background:#ffcdd2;color:#c62828}
+.btn-danger:hover{background:#ef9a9a}
+.btn-sm{padding:4px 11px;font-size:.73rem}
+.btn-icon{padding:5px 7px;border-radius:9px}
+/* ── Forms ── */
+.form-group{margin-bottom:12px}
+.form-label{font-size:.8rem;color:var(--muted);margin-bottom:4px;display:block;font-weight:700}
+.form-input,.form-select,.form-textarea{width:100%;background:#fff;border:2px solid #bdbdbd;border-radius:11px;color:var(--text);padding:8px 12px;font-size:.88rem;outline:none;transition:border-color .2s;font-family:'Nunito',sans-serif;font-weight:600}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(229,57,53,.12)}
+.form-textarea{resize:vertical;min-height:58px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+@media(max-width:480px){.form-row{grid-template-columns:1fr}}
+/* ── Today ── */
+.today-header{display:flex;align-items:baseline;gap:10px;margin-bottom:20px}
+.today-date{font-size:1.1rem;font-weight:900;color:var(--accent)}
+.today-day{color:var(--muted);font-size:.88rem;font-weight:700}
+.study-block{background:#fff;border:3px solid #212121;border-left-width:7px;border-left-color:var(--accent2);border-radius:0 var(--radius) var(--radius) 0;padding:13px 15px;margin-bottom:9px;box-shadow:2px 2px 0 #e0e0e0}
+.study-block.urgent{border-left-color:var(--accent)}
+.study-block.warning{border-left-color:var(--orange)}
+.study-block.ok{border-left-color:var(--accent3)}
+.study-block-subject{font-weight:900;font-size:.93rem;margin-bottom:3px;color:#212121}
+.study-block-meta{font-size:.78rem;color:var(--muted);margin-bottom:7px;font-weight:700}
+.study-block-topic{font-size:.8rem;color:#424242;padding:2px 0}
+/* ── Prep ── */
+.subject-tabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
+.subject-tab{background:#fff;border:2px solid #212121;border-radius:50px;padding:5px 14px;cursor:pointer;font-size:.8rem;font-weight:800;transition:all .15s;font-family:'Nunito',sans-serif}
+.subject-tab:hover{background:var(--yellow);transform:translate(-1px,-1px);box-shadow:2px 2px 0 #212121}
+.subject-tab.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:var(--shadow-sm)}
+.chapter-row{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:2px dashed #e0e0e0}
+.chapter-row:last-child{border-bottom:none}
+.chapter-check{width:20px;height:20px;border-radius:5px;border:2px solid #bdbdbd;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;font-size:.78rem;font-weight:900}
+.chapter-check:hover{border-color:var(--accent);background:#fff9e1}
+.chapter-check.done{background:#43a047;border-color:#2e7d32;color:#fff}
+.chapter-name{flex:1;font-size:.88rem;font-weight:700}
+.chapter-name.done{text-decoration:line-through;color:var(--muted)}
+.chapter-marks{font-size:.7rem;color:var(--accent2);font-weight:800;background:#e3f2fd;border:1.5px solid var(--accent2);border-radius:50px;padding:1px 7px;white-space:nowrap}
+.chapter-target{font-size:.72rem;color:var(--muted);white-space:nowrap;font-weight:700}
+.chapter-target.overdue{color:var(--red)}
+.readiness-score{text-align:center;padding:14px 18px}
+.readiness-num{font-size:2.8rem;font-weight:900}
+.readiness-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:800}
+/* ── Dates ── */
+.date-row{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:2px dashed #e0e0e0}
+.date-row:last-child{border-bottom:none}
+.date-dot{width:13px;height:13px;border-radius:50%;background:var(--accent2);border:2px solid #212121;flex-shrink:0;margin-top:4px}
+.date-dot.done{background:#bdbdbd}.date-dot.urgent{background:var(--accent)}.date-dot.soon{background:var(--orange)}
+.date-info{flex:1}
+.date-title{font-weight:800;font-size:.88rem;color:#212121}
+.date-sub{font-size:.75rem;color:var(--muted);margin-top:2px;font-weight:600}
+.date-when{font-size:.75rem;color:var(--accent);font-weight:800;white-space:nowrap}
+.date-actions{display:flex;gap:5px;align-items:center}
+/* ── Dashboard ── */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-bottom:18px}
+.stat-card{background:var(--surface);border:3px solid #212121;border-radius:var(--radius);padding:16px;text-align:center;box-shadow:var(--shadow);transition:transform .15s}
+.stat-card:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #212121}
+.stat-num{font-size:1.9rem;font-weight:900;color:var(--accent)}
+.stat-lbl{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px;font-weight:800}
+.warnings-list{list-style:none}
+.warning-item{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-bottom:2px dashed #e0e0e0;font-weight:700}
+.warning-item:last-child{border-bottom:none}
+.warning-icon{font-size:1rem;flex-shrink:0}
+/* ── Modal ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-overlay.open{opacity:1;pointer-events:auto}
+.modal{background:#fff;border:3px solid #212121;border-radius:var(--radius);box-shadow:8px 8px 0 #212121;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;padding:24px;transform:translateY(12px) scale(.97);transition:transform .2s}
+.modal-overlay.open .modal{transform:translateY(0) scale(1)}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;padding-bottom:12px;border-bottom:2px dashed #e0e0e0}
+.modal-title{font-weight:900;font-size:1.1rem;color:var(--accent)}
+.modal-close{background:#ffcdd2;border:2px solid #212121;color:var(--red);cursor:pointer;font-size:.95rem;line-height:1;padding:4px 8px;border-radius:7px;font-weight:900}
+.modal-close:hover{background:var(--accent);color:#fff}
+.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px;padding-top:12px;border-top:2px dashed #e0e0e0}
+/* ── Chips ── */
+.chip{display:inline-block;font-size:.68rem;padding:2px 9px;border-radius:50px;font-weight:800;border:1.5px solid #212121}
+.chip-blue{background:#bbdefb;color:#1565c0}
+.chip-green{background:#c8e6c9;color:#2e7d32}
+.chip-red{background:#ffcdd2;color:#c62828}
+.chip-yellow{background:var(--yellow);color:#212121}
+.chip-purple{background:#e1bee7;color:#6a1b9a}
+/* ── Misc ── */
+.empty-state{text-align:center;padding:44px 18px;color:var(--muted);font-weight:700}
+.empty-state .empty-icon{font-size:3rem;margin-bottom:12px}
+.flex-row{display:flex;align-items:center;gap:9px}
+.ml-auto{margin-left:auto}
+.text-muted{color:var(--muted)}.text-sm{font-size:.8rem}
+.mb-16{margin-bottom:16px}.mt-8{margin-top:8px}
+.section-heading{font-size:.72rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:7px;font-weight:800}
+/* ── Mascot ── */
+.mascot-corner{position:fixed;bottom:18px;right:18px;z-index:50;cursor:pointer;animation:mbounce 2s ease-in-out infinite;filter:drop-shadow(3px 3px 0 #212121)}
+.mascot-corner:hover{animation:none;transform:scale(1.08)}
+@keyframes mbounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+/* ── Syllabus modal ── */
+.syllabus-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;max-height:55vh;overflow-y:auto;padding:4px}
+.syllabus-subject-btn{background:#fff;border:2px solid #212121;border-radius:12px;padding:12px 14px;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:800;font-size:.85rem;text-align:left;transition:all .15s;display:flex;align-items:center;gap:8px}
+.syllabus-subject-btn:hover{background:var(--yellow);transform:translate(-1px,-1px);box-shadow:3px 3px 0 #212121}
+.syllabus-subject-btn .subj-icon{font-size:1.2rem}
+.syllabus-subject-btn .subj-info small{display:block;font-size:.68rem;color:var(--muted);font-weight:600;margin-top:1px}
+/* ── Stream filter ── */
+.stream-tabs{display:flex;gap:7px;margin-bottom:14px;flex-wrap:wrap}
+.stream-tab{background:#fff;border:2px solid #bdbdbd;border-radius:50px;padding:4px 14px;cursor:pointer;font-size:.78rem;font-weight:800;font-family:'Nunito',sans-serif;transition:all .15s}
+.stream-tab.active{background:var(--accent2);border-color:var(--accent2);color:#fff}
+/* ── Responsive ── */
+@media(max-width:600px){
+  .topbar{padding:0 10px;height:56px}.content{padding:12px 10px}
+  .nav-tab{padding:4px 8px;font-size:.72rem}.hero-subject{font-size:1.3rem}
+  .countdown-num{font-size:1.4rem}.mascot-corner{bottom:10px;right:10px}
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════
+     AUTH SCREEN
+════════════════════════════════════════════════════════ -->
+<div id="auth-screen">
+  <div class="auth-box">
+
+    <!-- Logo -->
+    <div class="auth-logo">
+      <svg width="64" height="64" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="40" cy="38" rx="30" ry="28" fill="#FFD180" stroke="#212121" stroke-width="3"/>
+        <path d="M14 28 Q20 8 40 10 Q60 8 66 28" fill="#212121" stroke="#212121" stroke-width="2"/>
+        <ellipse cx="11" cy="40" rx="5" ry="7" fill="#FFD180" stroke="#212121" stroke-width="2.5"/>
+        <ellipse cx="69" cy="40" rx="5" ry="7" fill="#FFD180" stroke="#212121" stroke-width="2.5"/>
+        <ellipse cx="29" cy="36" rx="7" ry="8" fill="white" stroke="#212121" stroke-width="2.5"/>
+        <ellipse cx="51" cy="36" rx="7" ry="8" fill="white" stroke="#212121" stroke-width="2.5"/>
+        <circle cx="31" cy="37" r="4" fill="#212121"/><circle cx="53" cy="37" r="4" fill="#212121"/>
+        <circle cx="32.5" cy="35.5" r="1.5" fill="white"/><circle cx="54.5" cy="35.5" r="1.5" fill="white"/>
+        <path d="M22 27 Q29 23 36 27" stroke="#212121" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M44 27 Q51 23 58 27" stroke="#212121" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="40" cy="46" rx="4" ry="3" fill="#FFAB40" stroke="#212121" stroke-width="1.5"/>
+        <path d="M26 54 Q40 66 54 54" fill="#212121" stroke="#212121" stroke-width="2"/>
+        <path d="M26 54 Q40 60 54 54" fill="white"/>
+        <ellipse cx="20" cy="50" rx="6" ry="4" fill="#FF8A80" opacity=".5"/>
+        <ellipse cx="60" cy="50" rx="6" ry="4" fill="#FF8A80" opacity=".5"/>
+      </svg>
+      <div class="auth-logo-title">Shin-chan's Board Buddy 📚</div>
+      <div class="auth-logo-sub">CBSE 2026-27 Exam Preparation Tracker</div>
+    </div>
+
+    <!-- Role selection -->
+    <div id="role-select-section">
+      <div style="font-size:.82rem;font-weight:800;color:var(--muted);text-align:center;margin-bottom:12px;text-transform:uppercase;letter-spacing:1px">Who are you?</div>
+      <div class="role-tabs">
+        <div class="role-tab selected" id="role-student" onclick="selectRole('student')">
+          <div class="role-tab-icon">🧑‍🎓</div>
+          <div class="role-tab-label">Student</div>
+          <div class="role-tab-desc">Track & update your prep</div>
+        </div>
+        <div class="role-tab" id="role-parent" onclick="selectRole('parent')">
+          <div class="role-tab-icon">👨‍👩‍👧</div>
+          <div class="role-tab-label">Parent</div>
+          <div class="role-tab-desc">View child's progress</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Auth tabs -->
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">🔑 Login</button>
+      <button class="auth-tab" id="tab-register" onclick="switchAuthTab('register')">📝 Register</button>
+    </div>
+
+    <!-- Error / success banners -->
+    <div class="auth-error" id="auth-error"></div>
+    <div class="auth-success" id="auth-success"></div>
+
+    <!-- LOGIN FORM -->
+    <div id="form-login">
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input class="form-input" id="login-user" placeholder="Enter username" autocomplete="username"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" id="login-pass" type="password" placeholder="Enter password" autocomplete="current-password"/>
+      </div>
+      <!-- Parent: pick which student to view -->
+      <div class="form-group" id="parent-student-sel-wrap" style="display:none">
+        <label class="form-label">View student account</label>
+        <select class="form-select" id="parent-student-sel">
+          <option value="">— select a student —</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px" onclick="doLogin()">Login →</button>
+      <div class="auth-divider">or</div>
+      <button class="btn btn-secondary" style="width:100%;justify-content:center;padding:10px" onclick="switchAuthTab('register')">Create a new account</button>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="form-register" style="display:none">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">First Name *</label>
+          <input class="form-input" id="reg-fname" placeholder="Shin"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Last Name *</label>
+          <input class="form-input" id="reg-lname" placeholder="Nohara"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Username * (used to log in)</label>
+        <input class="form-input" id="reg-user" placeholder="shinchan2026"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password *</label>
+        <input class="form-input" id="reg-pass" type="password" placeholder="Min 4 characters"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirm Password *</label>
+        <input class="form-input" id="reg-pass2" type="password" placeholder="Repeat password"/>
+      </div>
+      <!-- Parent extra: link to student -->
+      <div id="reg-parent-extra" style="display:none">
+        <div class="form-group">
+          <label class="form-label">Student username to monitor (optional)</label>
+          <input class="form-input" id="reg-linked-student" placeholder="e.g. shinchan2026"/>
+        </div>
+        <p class="text-sm text-muted mt-8" style="font-weight:600">Leave blank to view any student by username at login.</p>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;margin-top:4px" onclick="doRegister()">Create Account 🎉</button>
+      <div class="auth-divider">or</div>
+      <button class="btn btn-secondary" style="width:100%;justify-content:center;padding:10px" onclick="switchAuthTab('login')">Already have an account? Login</button>
+    </div>
+
+    <p style="text-align:center;font-size:.7rem;color:var(--muted);font-weight:600;margin-top:16px">
+      Data stored locally on this device. No server needed. 🔒
+    </p>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     MAIN APP
+════════════════════════════════════════════════════════ -->
+<div class="app-shell">
+
+<!-- ── Topbar ── -->
+<nav class="topbar">
+  <div class="topbar-logo">
+    <svg class="shin-icon" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="40" cy="38" rx="30" ry="28" fill="#FFD180" stroke="#212121" stroke-width="3"/>
+      <path d="M14 28 Q20 8 40 10 Q60 8 66 28" fill="#212121" stroke="#212121" stroke-width="2"/>
+      <ellipse cx="11" cy="40" rx="5" ry="7" fill="#FFD180" stroke="#212121" stroke-width="2.5"/>
+      <ellipse cx="69" cy="40" rx="5" ry="7" fill="#FFD180" stroke="#212121" stroke-width="2.5"/>
+      <ellipse cx="29" cy="36" rx="7" ry="8" fill="white" stroke="#212121" stroke-width="2.5"/>
+      <ellipse cx="51" cy="36" rx="7" ry="8" fill="white" stroke="#212121" stroke-width="2.5"/>
+      <circle cx="31" cy="37" r="4" fill="#212121"/><circle cx="53" cy="37" r="4" fill="#212121"/>
+      <circle cx="32.5" cy="35.5" r="1.5" fill="white"/><circle cx="54.5" cy="35.5" r="1.5" fill="white"/>
+      <path d="M22 27 Q29 23 36 27" stroke="#212121" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M44 27 Q51 23 58 27" stroke="#212121" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <ellipse cx="40" cy="46" rx="4" ry="3" fill="#FFAB40" stroke="#212121" stroke-width="1.5"/>
+      <path d="M26 54 Q40 66 54 54" fill="#212121" stroke="#212121" stroke-width="2"/>
+      <path d="M26 54 Q40 60 54 54" fill="white"/>
+      <ellipse cx="20" cy="50" rx="6" ry="4" fill="#FF8A80" opacity=".5"/>
+      <ellipse cx="60" cy="50" rx="6" ry="4" fill="#FF8A80" opacity=".5"/>
+    </svg>
+    Shin-chan's Board Buddy!
+  </div>
+  <div class="nav-tabs" id="main-nav-tabs">
+    <button class="nav-tab active" onclick="showPage('today')">🏠 Today</button>
+    <button class="nav-tab" onclick="showPage('exams')">📝 Exams</button>
+    <button class="nav-tab" onclick="showPage('dates')">📅 Dates</button>
+    <button class="nav-tab" onclick="showPage('prep')">📖 Prep</button>
+    <button class="nav-tab" onclick="showPage('dash')">📊 Dashboard</button>
+    <!-- Parent-only tab -->
+    <button class="nav-tab" id="nav-parent-view" onclick="showPage('parent')" style="display:none">👨‍👩‍👧 Progress</button>
+  </div>
+  <!-- User menu -->
+  <div class="user-menu-wrap" style="margin-left:10px">
+    <div class="user-btn" id="user-btn-topbar" onclick="toggleUserMenu()">
+      <span id="user-avatar-top">🧑</span>
+      <span id="user-name-top">Guest</span>
+      <span style="font-size:.65rem;opacity:.7">▼</span>
+    </div>
+    <div class="user-dropdown" id="user-dropdown">
+      <div style="padding:9px 12px 7px;border-bottom:2px dashed #e0e0e0;margin-bottom:5px">
+        <div style="font-weight:900;font-size:.88rem" id="dropdown-fullname">—</div>
+        <div style="font-size:.72rem;color:var(--muted);font-weight:600" id="dropdown-role">—</div>
+      </div>
+      <button class="user-dropdown-item" id="dd-switch-student" onclick="openSwitchStudentModal()" style="display:none">🔄 Switch Student View</button>
+      <button class="user-dropdown-item" onclick="openChangePassModal()">🔑 Change Password</button>
+      <hr class="user-dropdown-sep"/>
+      <button class="user-dropdown-item" onclick="doLogout()" style="color:var(--red)">🚪 Logout</button>
+    </div>
+  </div>
+</nav>
+<div class="fun-strip">🌟 ACTION KAMEN SAYS: STUDY HARD, PLAY HARDER! CBSE 2026-27 SYLLABUS LOADED! 🌟</div>
+
+<main class="content">
+
+  <!-- TODAY -->
+  <div class="page active" id="page-today">
+    <div class="today-header">
+      <div class="today-date" id="today-date-label"></div>
+      <div class="today-day" id="today-day-label"></div>
+    </div>
+    <div id="today-hero"></div>
+    <div class="card"><div class="card-title">📋 What to Study Today</div><div id="today-plan"></div></div>
+    <div class="card"><div class="card-title">🗓️ Coming Up in 7 Days</div><div id="today-upcoming"></div></div>
+  </div>
+
+  <!-- EXAMS -->
+  <div class="page" id="page-exams">
+    <div class="flex-row mb-16">
+      <h2 style="font-size:1.05rem;font-weight:900;color:var(--accent)">📝 My Exams</h2>
+      <div class="ml-auto" style="display:flex;gap:7px;flex-wrap:wrap">
+        <button class="btn btn-blue btn-sm" onclick="openPresetModal()">📥 Load CBSE Preset</button>
+        <button class="btn btn-primary btn-sm" onclick="openAddExamModal()">＋ Add Exam</button>
+      </div>
+    </div>
+    <div id="exam-grid" class="exam-grid"></div>
+  </div>
+
+  <!-- DATES -->
+  <div class="page" id="page-dates">
+    <div class="flex-row mb-16">
+      <h2 style="font-size:1.05rem;font-weight:900;color:var(--accent)">📅 Important Dates</h2>
+      <div class="ml-auto"><button class="btn btn-primary btn-sm" onclick="openAddDateModal()">＋ Add Date</button></div>
+    </div>
+    <div class="card"><div id="dates-list"></div></div>
+  </div>
+
+  <!-- PREP -->
+  <div class="page" id="page-prep">
+    <div class="flex-row mb-16">
+      <h2 style="font-size:1.05rem;font-weight:900;color:var(--accent)">📖 Preparation Timeline</h2>
+      <div class="ml-auto" style="display:flex;gap:7px;flex-wrap:wrap">
+        <button class="btn btn-green btn-sm" onclick="openSyllabusModal()">📚 Load CBSE Syllabus</button>
+        <button class="btn btn-primary btn-sm" onclick="openAddChapterModal()">＋ Add Chapter</button>
+      </div>
+    </div>
+    <div id="subject-tabs" class="subject-tabs"></div>
+    <div id="prep-content"></div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="page" id="page-dash">
+    <div class="stats-row" id="dash-stats"></div>
+    <div class="card"><div class="card-title">⚠️ Smart Warnings</div><ul class="warnings-list" id="warnings-list"></ul></div>
+    <div class="card"><div class="card-title">📊 Subject Readiness</div><div id="dash-readiness"></div></div>
+    <div class="card"><div class="card-title">🔥 Study Streak</div><div id="dash-streak"></div></div>
+    <div style="margin-top:14px;display:flex;gap:9px;flex-wrap:wrap">
+      <button class="btn btn-blue" onclick="exportICS()">📅 Export to .ics Calendar</button>
+      <button class="btn btn-danger btn-sm" onclick="resetAll()" style="margin-left:auto">🗑️ Reset All</button>
+    </div>
+  </div>
+  <!-- PARENT PROGRESS VIEW -->
+  <div class="page" id="page-parent">
+    <div class="flex-row mb-16">
+      <h2 style="font-size:1.05rem;font-weight:900;color:var(--accent2)">👨‍👩‍👧 Student Progress Report</h2>
+      <div class="ml-auto">
+        <button class="btn btn-blue btn-sm" onclick="openSwitchStudentModal()">🔄 Switch Student</button>
+      </div>
+    </div>
+    <div id="parent-report-content"></div>
+  </div>
+
+</main>
+</div>
+
+<!-- Floating mascot -->
+<div class="mascot-corner" title="Shin-chan says study!" onclick="shinMessage()">
+  <svg width="66" height="78" viewBox="0 0 80 95" xmlns="http://www.w3.org/2000/svg">
+    <rect x="18" y="62" width="44" height="28" rx="8" fill="white" stroke="#212121" stroke-width="3"/>
+    <rect x="30" y="62" width="20" height="10" rx="4" fill="#e53935" stroke="#212121" stroke-width="2"/>
+    <rect x="22" y="86" width="14" height="9" rx="4" fill="#FFD180" stroke="#212121" stroke-width="2"/>
+    <rect x="44" y="86" width="14" height="9" rx="4" fill="#FFD180" stroke="#212121" stroke-width="2"/>
+    <ellipse cx="10" cy="74" rx="8" ry="5" fill="#FFD180" stroke="#212121" stroke-width="2" transform="rotate(-20 10 74)"/>
+    <ellipse cx="70" cy="74" rx="8" ry="5" fill="#FFD180" stroke="#212121" stroke-width="2" transform="rotate(20 70 74)"/>
+    <ellipse cx="40" cy="38" rx="30" ry="28" fill="#FFD180" stroke="#212121" stroke-width="3"/>
+    <path d="M14 28 Q20 8 40 10 Q60 8 66 28" fill="#212121" stroke="#212121" stroke-width="2"/>
+    <ellipse cx="11" cy="40" rx="5" ry="7" fill="#FFD180" stroke="#212121" stroke-width="2.5"/>
+    <ellipse cx="69" cy="40" rx="5" ry="7" fill="#FFD180" stroke="#212121" stroke-width="2.5"/>
+    <ellipse cx="29" cy="36" rx="7" ry="8" fill="white" stroke="#212121" stroke-width="2.5"/>
+    <ellipse cx="51" cy="36" rx="7" ry="8" fill="white" stroke="#212121" stroke-width="2.5"/>
+    <circle cx="31" cy="37" r="4" fill="#212121"/><circle cx="53" cy="37" r="4" fill="#212121"/>
+    <circle cx="32.5" cy="35.5" r="1.5" fill="white"/><circle cx="54.5" cy="35.5" r="1.5" fill="white"/>
+    <path d="M22 27 Q29 23 36 27" stroke="#212121" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M44 27 Q51 23 58 27" stroke="#212121" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="40" cy="46" rx="4" ry="3" fill="#FFAB40" stroke="#212121" stroke-width="1.5"/>
+    <path d="M26 54 Q40 66 54 54" fill="#212121" stroke="#212121" stroke-width="2"/>
+    <path d="M26 54 Q40 60 54 54" fill="white"/>
+    <ellipse cx="20" cy="50" rx="6" ry="4" fill="#FF8A80" opacity=".5"/>
+    <ellipse cx="60" cy="50" rx="6" ry="4" fill="#FF8A80" opacity=".5"/>
+  </svg>
+</div>
+
+<!-- ══════════════ MODALS ══════════════ -->
+
+<!-- Add/Edit Exam -->
+<div class="modal-overlay" id="modal-exam">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-exam-title">📝 Add Exam</div>
+      <button class="modal-close" onclick="closeModal('modal-exam')">✕</button>
+    </div>
+    <div class="form-group"><label class="form-label">Subject *</label><input class="form-input" id="exam-subject" placeholder="e.g. Physics"/></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Date *</label><input class="form-input" id="exam-date" type="date"/></div>
+      <div class="form-group"><label class="form-label">Time</label><input class="form-input" id="exam-time" type="time" value="10:30"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Board</label><input class="form-input" id="exam-board" value="CBSE"/></div>
+      <div class="form-group"><label class="form-label">Class</label><input class="form-input" id="exam-class" value="12"/></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-exam')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveExam()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- CBSE Exam Preset -->
+<div class="modal-overlay" id="modal-preset">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📥 Load CBSE Exam Dates</div>
+      <button class="modal-close" onclick="closeModal('modal-preset')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Select Stream / Class</label>
+      <select class="form-select" id="preset-choice">
+        <option value="cbse12sci">CBSE Class 12 – Science (2026)</option>
+        <option value="cbse12arts">CBSE Class 12 – Humanities/Arts (2026)</option>
+        <option value="cbse12com">CBSE Class 12 – Commerce (2026)</option>
+        <option value="cbse10">CBSE Class 10 (2026)</option>
+      </select>
+    </div>
+    <p class="text-sm text-muted mt-8" style="font-weight:600">Official CBSE 2026 dates will be added. Duplicates are skipped automatically.</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-preset')">Cancel</button>
+      <button class="btn btn-primary" onclick="loadPreset()">🚀 Load</button>
+    </div>
+  </div>
+</div>
+
+<!-- Important Date -->
+<div class="modal-overlay" id="modal-date">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-date-title">📅 Add Important Date</div>
+      <button class="modal-close" onclick="closeModal('modal-date')">✕</button>
+    </div>
+    <div class="form-group"><label class="form-label">Title *</label><input class="form-input" id="idate-title" placeholder="e.g. Admit Card Released"/></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Date *</label><input class="form-input" id="idate-date" type="date"/></div>
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-select" id="idate-category">
+          <option value="Practical">Practical Exam</option>
+          <option value="Admit Card">Admit Card</option>
+          <option value="Pre-Board">Pre-Board</option>
+          <option value="Result">Result Day</option>
+          <option value="Registration">Registration</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Notes</label><textarea class="form-textarea" id="idate-notes" placeholder="Optional…"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-date')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveIDate()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Chapter -->
+<div class="modal-overlay" id="modal-chapter">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📖 Add Chapter / Topic</div>
+      <button class="modal-close" onclick="closeModal('modal-chapter')">✕</button>
+    </div>
+    <div class="form-group"><label class="form-label">Subject *</label><select class="form-select" id="chapter-subject-sel"></select></div>
+    <div class="form-group"><label class="form-label">Chapter / Topic name *</label><input class="form-input" id="chapter-name" placeholder="e.g. Chapter 3: Current Electricity"/></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Target date</label><input class="form-input" id="chapter-target" type="date"/></div>
+      <div class="form-group"><label class="form-label">Marks weightage</label><input class="form-input" id="chapter-marks" type="number" placeholder="e.g. 7" min="1" max="40"/></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-chapter')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveChapter()">➕ Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- Load CBSE Syllabus (chapters) -->
+<div class="modal-overlay" id="modal-syllabus">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <div class="modal-title">📚 Load CBSE 2026-27 Syllabus</div>
+      <button class="modal-close" onclick="closeModal('modal-syllabus')">✕</button>
+    </div>
+    <p class="text-sm text-muted mb-16" style="font-weight:600">Pick the subject whose full chapter list you want to load into Prep. Only subjects you've already added as exams are shown.</p>
+    <div class="stream-tabs" id="syllabus-stream-tabs">
+      <button class="stream-tab active" onclick="filterSyllabusStream('all',this)">All</button>
+      <button class="stream-tab" onclick="filterSyllabusStream('science',this)">🔬 Science</button>
+      <button class="stream-tab" onclick="filterSyllabusStream('commerce',this)">💼 Commerce</button>
+      <button class="stream-tab" onclick="filterSyllabusStream('arts',this)">🎨 Arts</button>
+    </div>
+    <div class="syllabus-grid" id="syllabus-grid"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-syllabus')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal-overlay" id="modal-change-pass">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🔑 Change Password</div>
+      <button class="modal-close" onclick="closeModal('modal-change-pass')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Current Password</label>
+      <input class="form-input" id="cp-current" type="password" placeholder="Current password"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">New Password</label>
+      <input class="form-input" id="cp-new" type="password" placeholder="Min 4 characters"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Confirm New Password</label>
+      <input class="form-input" id="cp-new2" type="password" placeholder="Repeat new password"/>
+    </div>
+    <div class="auth-error" id="cp-error"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-change-pass')">Cancel</button>
+      <button class="btn btn-primary" onclick="doChangePass()">💾 Update</button>
+    </div>
+  </div>
+</div>
+
+<!-- Switch Student Modal (parent) -->
+<div class="modal-overlay" id="modal-switch-student">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🔄 View a Student's Progress</div>
+      <button class="modal-close" onclick="closeModal('modal-switch-student')">✕</button>
+    </div>
+    <p class="text-sm text-muted mb-16" style="font-weight:600">Type the student's username to view their exam preparation progress.</p>
+    <div class="form-group">
+      <label class="form-label">Student Username</label>
+      <input class="form-input" id="switch-student-input" placeholder="e.g. shinchan2026"/>
+    </div>
+    <div id="switch-student-list" style="margin-bottom:12px"></div>
+    <div class="auth-error" id="switch-student-error"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-switch-student')">Cancel</button>
+      <button class="btn btn-primary" onclick="doSwitchStudent()">👀 View Progress</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  AUTH SYSTEM
+// ═══════════════════════════════════════════════════════════
+const LS_USERS     = 'bp_users_v1';     // { username: { hash, fname, lname, role, linkedStudents[] } }
+const LS_SESSION   = 'bp_session_v1';   // { username, role, viewingStudent }
+const LS_DATA_PFX  = 'bp_data_';        // bp_data_<username>_exams etc
+
+function getUsers(){ return ls(LS_USERS, {}); }
+function saveUsers(u){ sv(LS_USERS, u); }
+function getSession(){ return ls(LS_SESSION, null); }
+function saveSession(s){ sv(LS_SESSION, s); }
+function clearSession(){ localStorage.removeItem(LS_SESSION); }
+
+// Simple hash (not cryptographic — this is a client-side demo app)
+function hashPass(p){ let h=0; for(let i=0;i<p.length;i++){h=(Math.imul(31,h)+p.charCodeAt(i))|0} return h.toString(36); }
+
+// Per-user localStorage keys
+function userKey(username, suffix){ return `bp_data_${username}_${suffix}`; }
+
+// ── Seed a demo student & parent account on first run ──
+(function seedDemo(){
+  const users = getUsers();
+  if(!users['demo_student']){
+    users['demo_student'] = { hash: hashPass('student123'), fname:'Shin', lname:'Nohara', role:'student', linkedStudents:[] };
+  }
+  if(!users['demo_parent']){
+    users['demo_parent'] = { hash: hashPass('parent123'), fname:'Mitzi', lname:'Nohara', role:'parent', linkedStudents:['demo_student'] };
+  }
+  saveUsers(users);
+})();
+
+// ── Current session state ──
+let currentUser     = null;   // username string
+let currentRole     = null;   // 'student' | 'parent'
+let currentFullName = '';
+let viewingStudent  = null;   // only for parent: the student username being viewed
+
+// ── UI helpers ──
+function showAuthError(msg){ const el=document.getElementById('auth-error'); el.textContent=msg; el.classList.add('show'); }
+function hideAuthMsg(){ ['auth-error','auth-success'].forEach(id=>{const e=document.getElementById(id);e.classList.remove('show')}); }
+function showAuthSuccess(msg){ const el=document.getElementById('auth-success'); el.textContent=msg; el.classList.add('show'); }
+
+let selectedRole = 'student';
+function selectRole(r){
+  selectedRole = r;
+  document.getElementById('role-student').classList.toggle('selected', r==='student');
+  document.getElementById('role-parent').classList.toggle('selected', r==='parent');
+  document.getElementById('parent-student-sel-wrap').style.display = r==='parent' ? 'block':'none';
+  document.getElementById('reg-parent-extra').style.display = r==='parent' ? 'block':'none';
+  if(r==='parent') populateParentStudentSel();
+  hideAuthMsg();
+}
+
+function populateParentStudentSel(){
+  const sel = document.getElementById('parent-student-sel');
+  const users = getUsers();
+  const students = Object.entries(users).filter(([,u])=>u.role==='student');
+  sel.innerHTML = '<option value="">— select a student —</option>' +
+    students.map(([uname,u])=>`<option value="${uname}">${u.fname} ${u.lname} (@${uname})</option>`).join('');
+}
+
+let authTab = 'login';
+function switchAuthTab(tab){
+  authTab = tab;
+  document.getElementById('form-login').style.display    = tab==='login'    ? 'block':'none';
+  document.getElementById('form-register').style.display = tab==='register' ? 'block':'none';
+  document.getElementById('tab-login').classList.toggle('active', tab==='login');
+  document.getElementById('tab-register').classList.toggle('active', tab==='register');
+  hideAuthMsg();
+}
+
+// ── Register ──
+function doRegister(){
+  hideAuthMsg();
+  const fname   = document.getElementById('reg-fname').value.trim();
+  const lname   = document.getElementById('reg-lname').value.trim();
+  const uname   = document.getElementById('reg-user').value.trim().toLowerCase().replace(/\s+/g,'');
+  const pass    = document.getElementById('reg-pass').value;
+  const pass2   = document.getElementById('reg-pass2').value;
+  const linked  = document.getElementById('reg-linked-student').value.trim().toLowerCase();
+
+  if(!fname||!lname||!uname||!pass) return showAuthError('All fields except linked student are required!');
+  if(pass.length < 4) return showAuthError('Password must be at least 4 characters.');
+  if(pass !== pass2) return showAuthError('Passwords do not match!');
+
+  const users = getUsers();
+  if(users[uname]) return showAuthError(`Username "@${uname}" is already taken. Try another.`);
+
+  // Validate linked student if provided
+  if(linked && selectedRole==='parent'){
+    if(!users[linked]) return showAuthError(`No student account found with username "@${linked}".`);
+    if(users[linked].role !== 'student') return showAuthError(`@${linked} is not a student account.`);
+  }
+
+  users[uname] = {
+    hash: hashPass(pass),
+    fname, lname,
+    role: selectedRole,
+    linkedStudents: (linked && selectedRole==='parent') ? [linked] : []
+  };
+  saveUsers(users);
+  showAuthSuccess(`Account created! Welcome, ${fname}! You can now log in.`);
+  // Clear fields
+  ['reg-fname','reg-lname','reg-user','reg-pass','reg-pass2','reg-linked-student'].forEach(id=>document.getElementById(id).value='');
+  setTimeout(()=>switchAuthTab('login'), 1500);
+}
+
+// ── Login ──
+function doLogin(){
+  hideAuthMsg();
+  const uname = document.getElementById('login-user').value.trim().toLowerCase();
+  const pass  = document.getElementById('login-pass').value;
+  if(!uname||!pass) return showAuthError('Please enter username and password.');
+
+  const users = getUsers();
+  const user  = users[uname];
+  if(!user) return showAuthError(`No account found for "@${uname}".`);
+  if(user.hash !== hashPass(pass)) return showAuthError('Incorrect password. Try again!');
+  if(user.role !== selectedRole) return showAuthError(`This account is a "${user.role}" account. Please select the correct role.`);
+
+  let viewing = null;
+  if(selectedRole === 'parent'){
+    const sel = document.getElementById('parent-student-sel').value;
+    if(!sel) return showAuthError('Please select a student to view.');
+    viewing = sel;
+  }
+
+  // Set session
+  saveSession({ username: uname, role: user.role, viewingStudent: viewing });
+  bootApp(uname, user, viewing);
+}
+
+// ── Boot app after login ──
+function bootApp(uname, user, viewing){
+  currentUser     = uname;
+  currentRole     = user.role;
+  currentFullName = `${user.fname} ${user.lname}`;
+  viewingStudent  = viewing;
+
+  // Switch data context
+  if(currentRole === 'student'){
+    loadStudentData(uname);
+  } else {
+    // Parent views a student's data (read-only)
+    loadStudentData(viewing);
+  }
+
+  // Update topbar
+  document.getElementById('user-avatar-top').textContent = currentRole==='student' ? '🧑‍🎓':'👨‍👩‍👧';
+  document.getElementById('user-name-top').textContent   = user.fname;
+  document.getElementById('dropdown-fullname').textContent = currentFullName;
+  document.getElementById('dropdown-role').textContent   = currentRole==='parent'
+    ? `Parent · viewing: @${viewingStudent}` : `Student · @${uname}`;
+
+  // Parent-only UI
+  const isParent = currentRole === 'parent';
+  document.getElementById('nav-parent-view').style.display = isParent ? 'inline-flex':'none';
+  document.getElementById('dd-switch-student').style.display = isParent ? 'flex':'none';
+
+  // Disable edit buttons for parent
+  document.documentElement.style.setProperty('--edit-display', isParent ? 'none':'inline-flex');
+
+  // Hide auth screen, show app
+  document.getElementById('auth-screen').classList.add('hidden');
+  updateStreak();
+  if(isParent){
+    showPage('parent');
+  } else {
+    renderToday();
+    showPage('today');
+  }
+}
+
+// ── Load a user's data into the working variables ──
+function loadStudentData(uname){
+  exams    = ls(userKey(uname,'exams'),    []);
+  idates   = ls(userKey(uname,'idates'),   []);
+  chapters = ls(userKey(uname,'chapters'), []);
+  streak   = ls(userKey(uname,'streak'),   {lastDate:null, count:0});
+}
+
+// Override persist() to save into the correct user namespace
+function persist(){
+  const target = currentRole==='parent' ? viewingStudent : currentUser;
+  if(!target) return;
+  sv(userKey(target,'exams'),    exams);
+  sv(userKey(target,'idates'),   idates);
+  sv(userKey(target,'chapters'), chapters);
+}
+
+// ── Logout ──
+function doLogout(){
+  clearSession();
+  currentUser=null; currentRole=null; viewingStudent=null;
+  exams=[]; idates=[]; chapters=[];
+  document.getElementById('auth-screen').classList.remove('hidden');
+  document.getElementById('user-dropdown').classList.remove('open');
+  document.getElementById('login-user').value='';
+  document.getElementById('login-pass').value='';
+  hideAuthMsg();
+}
+
+// ── Change password ──
+function openChangePassModal(){
+  document.getElementById('user-dropdown').classList.remove('open');
+  document.getElementById('cp-current').value='';
+  document.getElementById('cp-new').value='';
+  document.getElementById('cp-new2').value='';
+  document.getElementById('cp-error').classList.remove('show');
+  openModal('modal-change-pass');
+}
+function doChangePass(){
+  const cur  = document.getElementById('cp-current').value;
+  const nw   = document.getElementById('cp-new').value;
+  const nw2  = document.getElementById('cp-new2').value;
+  const errEl= document.getElementById('cp-error');
+  errEl.classList.remove('show');
+  const users = getUsers();
+  const user  = users[currentUser];
+  if(user.hash !== hashPass(cur)){ errEl.textContent='Current password is wrong!'; errEl.classList.add('show'); return; }
+  if(nw.length < 4){ errEl.textContent='New password must be ≥ 4 characters.'; errEl.classList.add('show'); return; }
+  if(nw !== nw2){ errEl.textContent='New passwords do not match!'; errEl.classList.add('show'); return; }
+  users[currentUser].hash = hashPass(nw);
+  saveUsers(users);
+  closeModal('modal-change-pass');
+  alert('✅ Password updated successfully!');
+}
+
+// ── Switch student (parent) ──
+function openSwitchStudentModal(){
+  document.getElementById('user-dropdown').classList.remove('open');
+  document.getElementById('switch-student-input').value='';
+  document.getElementById('switch-student-error').classList.remove('show');
+  // Show linked students
+  const users   = getUsers();
+  const me      = users[currentUser];
+  const linked  = (me?.linkedStudents||[]).filter(s=>users[s]);
+  const listEl  = document.getElementById('switch-student-list');
+  listEl.innerHTML = linked.length
+    ? `<div class="text-sm text-muted" style="font-weight:700;margin-bottom:7px">Your linked students:</div>` +
+      linked.map(s=>{
+        const su = users[s];
+        return `<div class="student-card-mini" onclick="quickSwitchStudent('${s}')">
+          <div class="ava">${su.fname[0]}</div>
+          <div class="info"><div class="name">${su.fname} ${su.lname}</div><div class="sub">@${s}</div></div>
+          <span style="color:var(--accent2);font-weight:800;font-size:.8rem">View →</span>
+        </div>`;
+      }).join('')
+    : '';
+  openModal('modal-switch-student');
+}
+function quickSwitchStudent(uname){
+  viewingStudent = uname;
+  loadStudentData(uname);
+  const users = getUsers();
+  const su = users[uname];
+  document.getElementById('dropdown-role').textContent = `Parent · viewing: @${uname}`;
+  const session = getSession(); if(session){ session.viewingStudent=uname; saveSession(session); }
+  closeModal('modal-switch-student');
+  renderPage('parent');
+  showPage('parent');
+}
+function doSwitchStudent(){
+  const uname = document.getElementById('switch-student-input').value.trim().toLowerCase();
+  const errEl = document.getElementById('switch-student-error');
+  errEl.classList.remove('show');
+  const users = getUsers();
+  if(!uname){ errEl.textContent='Enter a username.'; errEl.classList.add('show'); return; }
+  if(!users[uname]){ errEl.textContent=`No account found for "@${uname}".`; errEl.classList.add('show'); return; }
+  if(users[uname].role!=='student'){ errEl.textContent=`@${uname} is not a student account.`; errEl.classList.add('show'); return; }
+
+  // Add to linked students list
+  const me = users[currentUser];
+  if(!me.linkedStudents.includes(uname)){ me.linkedStudents.push(uname); saveUsers(users); }
+
+  quickSwitchStudent(uname);
+}
+
+// ── User dropdown toggle ──
+function toggleUserMenu(){
+  document.getElementById('user-dropdown').classList.toggle('open');
+}
+document.addEventListener('click', e=>{
+  const wrap = document.querySelector('.user-menu-wrap');
+  if(wrap && !wrap.contains(e.target)) document.getElementById('user-dropdown').classList.remove('open');
+});
+
+// ── Parent view: render progress ──
+function renderParent(){
+  const el = document.getElementById('parent-report-content');
+  if(!viewingStudent){ el.innerHTML=`<div class="empty-state"><div class="empty-icon">👨‍👩‍👧</div><p>No student selected. <a href="#" onclick="openSwitchStudentModal()">Pick a student →</a></p></div>`; return; }
+
+  const users = getUsers();
+  const su    = users[viewingStudent];
+  if(!su){ el.innerHTML=`<div class="empty-state"><div class="empty-icon">❓</div><p>Student not found.</p></div>`; return; }
+
+  // Load their data fresh
+  const sExams    = ls(userKey(viewingStudent,'exams'),    []);
+  const sChapters = ls(userKey(viewingStudent,'chapters'), []);
+  const sStreak   = ls(userKey(viewingStudent,'streak'),   {lastDate:null, count:0});
+
+  const totalCh = sChapters.length;
+  const doneCh  = sChapters.filter(c=>c.done).length;
+  const ovPct   = totalCh ? Math.round(doneCh/totalCh*100) : 0;
+  const totalMark = sChapters.reduce((s,c)=>s+(c.marks||0),0);
+  const doneMark  = sChapters.filter(c=>c.done).reduce((s,c)=>s+(c.marks||0),0);
+
+  // Next exam
+  const fe = [...sExams].filter(e=>new Date(`${e.date}T${e.time||'10:30'}:00`)>Date.now()).sort((a,b)=>a.date.localeCompare(b.date));
+  const nxt = fe[0];
+  const nxtCd = nxt ? fmtCD(msLeft(new Date(`${nxt.date}T${nxt.time||'10:30'}:00`))) : null;
+
+  // Ring SVG
+  const r=42, circ=2*Math.PI*r;
+  const dash=circ*(1-ovPct/100);
+  const ringColor = ovPct>=70?'#2e7d32':ovPct>=40?'#f57f17':'#e53935';
+
+  el.innerHTML = `
+    <!-- Student card -->
+    <div class="parent-report-card">
+      <div class="parent-report-header">
+        <div class="student-avatar">${su.fname[0].toUpperCase()}</div>
+        <div style="flex:1">
+          <div style="font-size:1.1rem;font-weight:900">${su.fname} ${su.lname}</div>
+          <div style="font-size:.8rem;color:var(--muted);font-weight:700">@${viewingStudent} · Student</div>
+          <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
+            <span class="chip chip-blue">🔥 ${sStreak.count} day streak</span>
+            <span class="chip chip-green">✅ ${doneCh}/${totalCh} chapters</span>
+            ${totalMark>0?`<span class="chip chip-purple">📊 ${doneMark}/${totalMark}M covered</span>`:''}
+          </div>
+        </div>
+        <div class="overall-ring">
+          <svg class="ring-svg" width="100" height="100" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="${r}" fill="none" stroke="#f5f5f5" stroke-width="12"/>
+            <circle cx="50" cy="50" r="${r}" fill="none" stroke="${ringColor}" stroke-width="12"
+              stroke-dasharray="${circ}" stroke-dashoffset="${dash}" stroke-linecap="round"
+              style="transition:stroke-dashoffset .6s"/>
+          </svg>
+          <div class="ring-text" style="color:${ringColor}">${ovPct}%</div>
+        </div>
+      </div>
+      ${nxt?`<div style="background:#fff;border:2px dashed var(--accent);border-radius:12px;padding:11px 14px;margin-top:4px">
+        <div style="font-size:.75rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">⏰ Next Exam</div>
+        <div style="font-weight:900;font-size:1rem">${nxt.subject}</div>
+        <div style="font-size:.8rem;color:var(--muted);font-weight:700">📅 ${new Date(nxt.date+'T00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})} · <span style="color:var(--accent);font-weight:900">${nxtCd.d}d ${nxtCd.h}h ${nxtCd.m}m left</span></div>
+      </div>`:''
+      }
+    </div>
+
+    <!-- Per-subject breakdown -->
+    <div class="card">
+      <div class="card-title">📊 Subject-wise Progress</div>
+      ${sExams.length===0?`<p class="text-muted text-sm" style="font-weight:700">No exams added by the student yet.</p>`:''}
+      ${[...sExams].sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{
+        const ch = sChapters.filter(c=>c.subjectId===e.id);
+        const pct= ch.length ? Math.round(ch.filter(c=>c.done).length/ch.length*100) : 0;
+        const dL = Math.ceil((new Date(`${e.date}T${e.time||'10:30'}:00`)-Date.now())/86400000);
+        const col= pct>=70?'#2e7d32':pct>=40?'#f57f17':'#e53935';
+        const icon=CBSE_SYLLABUS[e.subject]?.icon||'📚';
+        const mTot=ch.reduce((s,c)=>s+(c.marks||0),0);
+        const mDone=ch.filter(c=>c.done).reduce((s,c)=>s+(c.marks||0),0);
+        const warn= dL>0&&dL<7&&pct<70;
+        return`<div class="subject-progress-row">
+          <div class="spr-name">${icon} ${e.subject}${warn?` <span class="chip chip-red" style="font-size:.62rem">⚠ Urgent</span>`:''}</div>
+          <div class="spr-bar-wrap"><div class="spr-bar" style="width:${pct}%;background:linear-gradient(90deg,${col},${col}99)"></div></div>
+          <div class="spr-pct" style="color:${col}">${pct}%</div>
+          <div style="font-size:.72rem;color:var(--muted);font-weight:700;min-width:50px;text-align:right">${dL>0?dL+'d':' past'}</div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <!-- Chapter detail per subject -->
+    <div class="card">
+      <div class="card-title">📋 Chapter Details</div>
+      ${sExams.length===0?`<p class="text-muted text-sm" style="font-weight:700">No data yet.</p>`:''}
+      ${[...sExams].sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{
+        const ch=sChapters.filter(c=>c.subjectId===e.id);
+        if(!ch.length)return'';
+        const icon=CBSE_SYLLABUS[e.subject]?.icon||'📚';
+        const pct=Math.round(ch.filter(c=>c.done).length/ch.length*100);
+        return`<div style="margin-bottom:14px">
+          <div style="font-weight:900;font-size:.9rem;margin-bottom:7px;color:var(--accent)">${icon} ${e.subject} — ${pct}%</div>
+          ${ch.map(c=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #eee">
+            <span style="font-size:.85rem">${c.done?'✅':'⬜'}</span>
+            <span style="font-size:.8rem;font-weight:700;flex:1;color:${c.done?'var(--muted)':'#212121'};${c.done?'text-decoration:line-through':''}">${c.name}</span>
+            ${c.marks?`<span class="chapter-marks">${c.marks}M</span>`:''}
+          </div>`).join('')}
+        </div>`;
+      }).join('')}
+    </div>
+
+    <!-- Warnings for parent -->
+    <div class="card">
+      <div class="card-title">⚠️ Alerts for You</div>
+      ${(()=>{
+        const warns=[];
+        sExams.forEach(e=>{
+          const ch=sChapters.filter(c=>c.subjectId===e.id);
+          const pct=ch.length?Math.round(ch.filter(c=>c.done).length/ch.length*100):0;
+          const dL=Math.ceil((new Date(`${e.date}T${e.time||'10:30'}:00`)-Date.now())/86400000);
+          if(dL>0&&dL<7&&pct<70) warns.push(`🔥 <strong>${e.subject}</strong> exam is in ${dL} days but only ${pct}% prep done!`);
+          else if(dL>0&&dL<14&&pct<40) warns.push(`⚠️ <strong>${e.subject}</strong> is ${pct}% complete with ${dL} days to go.`);
+          if(ch.length===0&&dL>0) warns.push(`📚 No chapters loaded for <strong>${e.subject}</strong> yet.`);
+        });
+        const today2=dateStr(new Date());
+        const ov=sChapters.filter(c=>!c.done&&c.targetDate&&c.targetDate<today2).length;
+        if(ov>0) warns.push(`📅 ${ov} chapter deadline(s) have passed without being completed.`);
+        if(sStreak.count===0) warns.push(`😴 No study streak yet. Encourage daily study!`);
+        return warns.length
+          ? warns.map(w=>`<div style="display:flex;gap:9px;padding:8px 0;border-bottom:2px dashed #eee;font-size:.85rem;font-weight:700">${w}</div>`).join('')
+          : `<p style="color:var(--accent3);font-weight:800">🎉 All good! No critical warnings right now.</p>`;
+      })()}
+    </div>`;
+}
+
+// ── Restore session on page load ──
+(function restoreSession(){
+  const session = getSession();
+  if(!session) return; // show login
+  const users = getUsers();
+  const user  = users[session.username];
+  if(!user) return; // user deleted, stay on login
+  bootApp(session.username, user, session.viewingStudent);
+})();
+
+// Enter key on login form
+document.getElementById('login-pass').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+document.getElementById('login-user').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+</script>
+// ═══════════════════════════════════════════════════════════
+//  CBSE 2026-27 FULL SYLLABUS DATA
+// ═══════════════════════════════════════════════════════════
+const CBSE_SYLLABUS = {
+
+  // ── SCIENCE ──────────────────────────────────────────────
+  'Physics': {
+    stream:'science', icon:'⚡', examDate:'2026-02-20',
+    chapters:[
+      {name:'Ch 1: Electric Charges and Fields',           marks:8},
+      {name:'Ch 2: Electrostatic Potential and Capacitance',marks:8},
+      {name:'Ch 3: Current Electricity',                   marks:8},
+      {name:'Ch 4: Moving Charges and Magnetism',          marks:9},
+      {name:'Ch 5: Magnetism and Matter',                  marks:8},
+      {name:'Ch 6: Electromagnetic Induction',             marks:8},
+      {name:'Ch 7: Alternating Current',                   marks:9},
+      {name:'Ch 8: Electromagnetic Waves',                 marks:9},
+      {name:'Ch 9: Ray Optics and Optical Instruments',    marks:9},
+      {name:'Ch 10: Wave Optics',                          marks:9},
+      {name:'Ch 11: Dual Nature of Radiation and Matter',  marks:6},
+      {name:'Ch 12: Atoms',                                marks:6},
+      {name:'Ch 13: Nuclei',                               marks:6},
+      {name:'Ch 14: Semiconductor Electronics',            marks:7},
+    ]
+  },
+
+  'Chemistry': {
+    stream:'science', icon:'🧪', examDate:'2026-02-28',
+    chapters:[
+      {name:'Unit 1: Solutions',                           marks:7},
+      {name:'Unit 2: Electrochemistry',                    marks:9},
+      {name:'Unit 3: Chemical Kinetics',                   marks:7},
+      {name:'Unit 4: d and f Block Elements',              marks:7},
+      {name:'Unit 5: Coordination Compounds',              marks:7},
+      {name:'Unit 6: Haloalkanes and Haloarenes',          marks:6},
+      {name:'Unit 7: Alcohols, Phenols and Ethers',        marks:6},
+      {name:'Unit 8: Aldehydes, Ketones and Carboxylic Acids', marks:8},
+      {name:'Unit 9: Amines',                              marks:6},
+      {name:'Unit 10: Biomolecules',                       marks:7},
+    ]
+  },
+
+  'Mathematics': {
+    stream:'science', icon:'📐', examDate:'2026-03-09',
+    chapters:[
+      {name:'Ch 1: Relations and Functions',               marks:5},
+      {name:'Ch 2: Inverse Trigonometric Functions',       marks:3},
+      {name:'Ch 3: Matrices',                              marks:5},
+      {name:'Ch 4: Determinants',                          marks:5},
+      {name:'Ch 5: Continuity and Differentiability',      marks:8},
+      {name:'Ch 6: Application of Derivatives',            marks:9},
+      {name:'Ch 7: Integrals',                             marks:9},
+      {name:'Ch 8: Application of Integrals',              marks:9},
+      {name:'Ch 9: Differential Equations',                marks:9},
+      {name:'Ch 10: Vector Algebra',                       marks:7},
+      {name:'Ch 11: Three Dimensional Geometry',           marks:7},
+      {name:'Ch 12: Linear Programming',                   marks:5},
+      {name:'Ch 13: Probability',                          marks:8},
+    ]
+  },
+
+  'Biology': {
+    stream:'science', icon:'🌿', examDate:'2026-03-27',
+    chapters:[
+      {name:'Ch 1: Sexual Reproduction in Flowering Plants', marks:7},
+      {name:'Ch 2: Human Reproduction',                    marks:5},
+      {name:'Ch 3: Reproductive Health',                   marks:4},
+      {name:'Ch 4: Principles of Inheritance and Variation',marks:9},
+      {name:'Ch 5: Molecular Basis of Inheritance',        marks:9},
+      {name:'Ch 6: Evolution',                             marks:4},
+      {name:'Ch 7: Human Health and Diseases',             marks:6},
+      {name:'Ch 8: Microbes in Human Welfare',             marks:4},
+      {name:'Ch 9: Biotechnology – Principles and Processes', marks:5},
+      {name:'Ch 10: Biotechnology and Its Applications',   marks:5},
+      {name:'Ch 11: Organisms and Populations',            marks:4},
+      {name:'Ch 12: Ecosystem',                            marks:4},
+      {name:'Ch 13: Biodiversity and Conservation',        marks:3},
+    ]
+  },
+
+  'Computer Science': {
+    stream:'science', icon:'💻', examDate:'2026-03-25',
+    chapters:[
+      {name:'Unit 1: Computational Thinking and Programming – Part 2 (Functions, Files, Libraries, Exceptions)', marks:30},
+      {name:'Unit 2: Computer Networks (Concepts, Protocols, Cyber Ethics, Security)', marks:10},
+      {name:'Unit 3: Database Management (SQL, Queries, Functions, Transaction)', marks:20},
+      {name:'Practical: Lab Work, Project, Viva, File', marks:30},
+    ]
+  },
+
+  'English Core': {
+    stream:'science', icon:'📝', examDate:'2026-03-12',
+    chapters:[
+      {name:'Reading: Unseen Passage (Factual/Descriptive)',marks:12},
+      {name:'Reading: Case-based Passage',                  marks:10},
+      {name:'Writing: Notice Writing',                      marks:4},
+      {name:'Writing: Formal/Informal Letter',              marks:5},
+      {name:'Writing: Article/Report Writing',              marks:6},
+      {name:'Flamingo Prose: The Last Lesson',             marks:0},
+      {name:'Flamingo Prose: Lost Spring',                  marks:0},
+      {name:'Flamingo Prose: Deep Water',                   marks:0},
+      {name:'Flamingo Prose: The Rattrap',                  marks:0},
+      {name:'Flamingo Prose: Indigo',                       marks:0},
+      {name:'Flamingo Prose: Poets and Pancakes',           marks:0},
+      {name:'Flamingo Prose: The Interview',                marks:0},
+      {name:'Flamingo Prose: Going Places',                 marks:0},
+      {name:'Flamingo Poetry: My Mother at Sixty-Six',      marks:0},
+      {name:'Flamingo Poetry: Keeping Quiet',               marks:0},
+      {name:'Flamingo Poetry: A Thing of Beauty',           marks:0},
+      {name:'Flamingo Poetry: A Roadside Stand',            marks:0},
+      {name:'Flamingo Poetry: Aunt Jennifer\'s Tigers',     marks:0},
+      {name:'Vistas: The Third Level',                      marks:0},
+      {name:'Vistas: The Tiger King',                       marks:0},
+      {name:'Vistas: Journey to the End of the Earth',      marks:0},
+      {name:'Vistas: The Enemy',                            marks:0},
+      {name:'Vistas: On the Face of It',                    marks:0},
+      {name:'Vistas: Memories of Childhood',                marks:0},
+    ]
+  },
+
+  'Hindi Core': {
+    stream:'science', icon:'📜', examDate:'2026-03-16',
+    chapters:[
+      {name:'खंड-क: अपठित गद्यांश (Unseen Prose Passage)',  marks:10},
+      {name:'खंड-क: अपठित पद्यांश (Unseen Poetry Passage)', marks:8},
+      {name:'खंड-ख: रचनात्मक लेखन – निबंध (Essay Writing)', marks:6},
+      {name:'खंड-ख: अभिव्यक्ति और माध्यम (Media & Expression)', marks:16},
+      {name:'आरोह-2 काव्य: हरिवंश राय बच्चन – आत्मपरिचय, एक गीत', marks:0},
+      {name:'आरोह-2 काव्य: आलोक धन्वा – पतंग',              marks:0},
+      {name:'आरोह-2 काव्य: कुँवर नारायण – कविता के बहाने', marks:0},
+      {name:'आरोह-2 काव्य: रघुवीर सहाय – कैमरे में बंद अपाहिज', marks:0},
+      {name:'आरोह-2 काव्य: शमशेर बहादुर सिंह – उषा',       marks:0},
+      {name:'आरोह-2 काव्य: सूर्यकांत त्रिपाठी निराला – बादल राग', marks:0},
+      {name:'आरोह-2 काव्य: तुलसीदास – कवितावली',           marks:0},
+      {name:'आरोह-2 गद्य: महादेवी वर्मा – भक्तिन',         marks:0},
+      {name:'आरोह-2 गद्य: जैनेंद्र कुमार – बाजार दर्शन',   marks:0},
+      {name:'आरोह-2 गद्य: धर्मवीर भारती – काले मेघा पानी दे', marks:0},
+      {name:'आरोह-2 गद्य: फणीश्वर नाथ रेणु – पहलवान की ढोलक', marks:0},
+      {name:'आरोह-2 गद्य: हजारी प्रसाद द्विवेदी – शिरीष के फूल', marks:0},
+      {name:'आरोह-2 गद्य: बाबा साहेब भीमराव आंबेडकर – श्रम विभाजन', marks:0},
+      {name:'वितान-2: सिल्वर वेडिंग (मनोहर श्याम जोशी)',   marks:0},
+      {name:'वितान-2: जूझ (आनंद यादव)',                     marks:0},
+      {name:'वितान-2: अतीत में दबे पाँव (ओम थानवी)',        marks:0},
+      {name:'वितान-2: डायरी के पन्ने (ऐन फ्रैंक)',          marks:0},
+    ]
+  },
+
+  // ── COMMERCE ─────────────────────────────────────────────
+  'Accountancy': {
+    stream:'commerce', icon:'🏦', examDate:'2026-02-24',
+    chapters:[
+      {name:'Ch 1: Accounting for Partnership Firms – Fundamentals', marks:9},
+      {name:'Ch 2: Change in Profit-Sharing Ratio Among Existing Partners', marks:6},
+      {name:'Ch 3: Admission of a Partner',                marks:7},
+      {name:'Ch 4: Retirement and Death of a Partner',     marks:7},
+      {name:'Ch 5: Dissolution of Partnership Firm',       marks:7},
+      {name:'Ch 6: Accounting for Share Capital',          marks:12},
+      {name:'Ch 7: Issue and Redemption of Debentures',    marks:12},
+      {name:'Ch 8: Analysis of Financial Statements',      marks:7},
+      {name:'Ch 9: Accounting Ratios',                     marks:5},
+      {name:'Ch 10: Cash Flow Statement',                  marks:8},
+    ]
+  },
+
+  'Business Studies': {
+    stream:'commerce', icon:'💼', examDate:'2026-03-28',
+    chapters:[
+      {name:'Ch 1: Nature and Significance of Management', marks:5},
+      {name:'Ch 2: Principles of Management',              marks:5},
+      {name:'Ch 3: Business Environment',                  marks:5},
+      {name:'Ch 4: Planning',                              marks:5},
+      {name:'Ch 5: Organising',                            marks:5},
+      {name:'Ch 6: Staffing',                              marks:5},
+      {name:'Ch 7: Directing',                             marks:5},
+      {name:'Ch 8: Controlling',                           marks:5},
+      {name:'Ch 9: Financial Management',                  marks:9},
+      {name:'Ch 10: Financial Markets',                    marks:7},
+      {name:'Ch 11: Marketing Management',                 marks:9},
+      {name:'Ch 12: Consumer Protection',                  marks:5},
+    ]
+  },
+
+  'Economics': {
+    stream:'commerce', icon:'📈', examDate:'2026-03-18',
+    chapters:[
+      {name:'Unit 1: National Income and Related Aggregates', marks:10},
+      {name:'Unit 2: Money and Banking',                   marks:6},
+      {name:'Unit 3: Determination of Income and Employment', marks:12},
+      {name:'Unit 4: Government Budget and the Economy',   marks:6},
+      {name:'Unit 5: Balance of Payments',                 marks:6},
+      {name:'Unit 6: Development Experience 1947–90 and Economic Reforms since 1991', marks:12},
+      {name:'Unit 7: Current Challenges – Human Capital, Rural Development, Employment', marks:20},
+      {name:'Unit 8: Development Experience of India – Comparison with Neighbours', marks:8},
+    ]
+  },
+
+  'Mathematics / Applied Maths': {
+    stream:'commerce', icon:'🔢', examDate:'2026-03-09',
+    chapters:[
+      {name:'Ch 1: Relations and Functions',               marks:5},
+      {name:'Ch 2: Inverse Trigonometric Functions',       marks:3},
+      {name:'Ch 3: Matrices',                              marks:5},
+      {name:'Ch 4: Determinants',                          marks:5},
+      {name:'Ch 5: Continuity and Differentiability',      marks:8},
+      {name:'Ch 6: Application of Derivatives',            marks:9},
+      {name:'Ch 7: Integrals',                             marks:9},
+      {name:'Ch 8: Application of Integrals',              marks:9},
+      {name:'Ch 9: Differential Equations',                marks:9},
+      {name:'Ch 10: Vector Algebra',                       marks:7},
+      {name:'Ch 11: Three Dimensional Geometry',           marks:7},
+      {name:'Ch 12: Linear Programming',                   marks:5},
+      {name:'Ch 13: Probability',                          marks:8},
+    ]
+  },
+
+  'Informatics Practices': {
+    stream:'commerce', icon:'🖥️', examDate:'2026-03-25',
+    chapters:[
+      {name:'Unit 1: Data Handling using Pandas and NumPy', marks:25},
+      {name:'Unit 2: Database Query using SQL',             marks:25},
+      {name:'Unit 3: Introduction to Computer Networks',   marks:10},
+      {name:'Unit 4: Societal Impacts (Cybersecurity, Privacy, Open Source)', marks:10},
+      {name:'Practical: Lab Work, File, Project, Viva',    marks:30},
+    ]
+  },
+
+  // ── ARTS / HUMANITIES ────────────────────────────────────
+  'History': {
+    stream:'arts', icon:'🏛️', examDate:'2026-03-30',
+    chapters:[
+      {name:'Theme 1: Bricks, Beads and Bones – Harappan Civilisation', marks:7},
+      {name:'Theme 2: Kings, Farmers and Towns (c.600 BCE–600 CE)', marks:6},
+      {name:'Theme 3: Kinship, Caste and Class (c.600 BCE–600 CE)', marks:6},
+      {name:'Theme 4: Thinkers, Beliefs and Buildings (c.600 BCE–600 CE)', marks:6},
+      {name:'Theme 5: Through the Eyes of Travellers (c.10th–17th centuries)', marks:6},
+      {name:'Theme 6: Bhakti-Sufi Traditions (c.8th–18th centuries)',marks:6},
+      {name:'Theme 7: An Imperial Capital – Vijayanagar (c.14th–16th centuries)', marks:6},
+      {name:'Theme 8: Peasants, Zamindars and the State (c.16th–17th centuries)', marks:7},
+      {name:'Theme 9: Colonialism and the Countryside – Official Archives', marks:8},
+      {name:'Theme 10: Rebels and the Raj – 1857 Revolt',marks:8},
+      {name:'Theme 11: Mahatma Gandhi and the National Movement', marks:7},
+      {name:'Theme 12: Framing the Constitution',          marks:8},
+      {name:'Map Work (All Themes)',                        marks:5},
+    ]
+  },
+
+  'Geography': {
+    stream:'arts', icon:'🌍', examDate:'2026-02-26',
+    chapters:[
+      {name:'Human Geography: Nature and Scope',           marks:5},
+      {name:'Ch 2: The World Population – Distribution, Density and Growth', marks:7},
+      {name:'Ch 3: Population Composition',                marks:7},
+      {name:'Ch 4: Human Development',                     marks:7},
+      {name:'Ch 5: Primary Activities',                    marks:7},
+      {name:'Ch 6: Secondary Activities',                  marks:7},
+      {name:'Ch 7: Tertiary and Quaternary Activities',    marks:7},
+      {name:'Ch 8: Transport and Communication',           marks:7},
+      {name:'Ch 9: International Trade',                   marks:7},
+      {name:'India: Population (Distribution, Density, Growth, Composition)', marks:7},
+      {name:'India: Human Settlements',                    marks:5},
+      {name:'India: Land Resources and Agriculture',       marks:7},
+      {name:'India: Water Resources',                      marks:5},
+      {name:'India: Mineral and Energy Resources',         marks:5},
+      {name:'India: Manufacturing Industries',             marks:5},
+      {name:'India: Planning and Sustainable Development', marks:5},
+      {name:'India: Transport and Communication',          marks:4},
+      {name:'India: International Trade',                  marks:4},
+      {name:'Practical: Data Processing and Graphical Representation', marks:30},
+    ]
+  },
+
+  'Political Science': {
+    stream:'arts', icon:'🏛️', examDate:'2026-03-20',
+    chapters:[
+      {name:'Ch 1: The Cold War Era',                      marks:5},
+      {name:'Ch 2: The End of Bipolarity',                 marks:5},
+      {name:'Ch 3: US Hegemony in World Politics',         marks:5},
+      {name:'Ch 4: Alternative Centres of Power',          marks:5},
+      {name:'Ch 5: Contemporary South Asia',               marks:5},
+      {name:'Ch 6: International Organisations',           marks:5},
+      {name:'Ch 7: Security in the Contemporary World',    marks:5},
+      {name:'Ch 8: Globalisation',                         marks:5},
+      {name:'Ch 9: Nation-Building and Its Problems',      marks:5},
+      {name:'Ch 10: The Era of One-Party Dominance',       marks:4},
+      {name:'Ch 11: Politics of Planned Development',      marks:5},
+      {name:'Ch 12: India\'s External Relations',          marks:4},
+      {name:'Ch 13: Challenges to and Restoration of Congress System', marks:4},
+      {name:'Ch 14: Crisis of the Democratic Order',       marks:4},
+      {name:'Ch 15: Rise of Regional Aspirations',         marks:4},
+      {name:'Ch 16: Recent Trends and Development in Indian Politics', marks:5},
+    ]
+  },
+
+  'Sociology': {
+    stream:'arts', icon:'👥', examDate:'2026-04-04',
+    chapters:[
+      {name:'Part A Ch 1: Introducing Indian Society',     marks:4},
+      {name:'Part A Ch 2: Demographic Structure of Indian Society', marks:5},
+      {name:'Part A Ch 3: Social Institutions – Continuity and Change', marks:6},
+      {name:'Part A Ch 4: The Market as a Social Institution',marks:5},
+      {name:'Part A Ch 5: Patterns of Social Inequality and Exclusion', marks:6},
+      {name:'Part A Ch 6: Challenges of Cultural Diversity',marks:6},
+      {name:'Part B Ch 7: Structural Change',              marks:6},
+      {name:'Part B Ch 8: Cultural Change',                marks:6},
+      {name:'Part B Ch 9: The Story of Indian Democracy',  marks:6},
+      {name:'Part B Ch 10: Change and Development in Rural Society', marks:6},
+      {name:'Part B Ch 11: Change and Development in Industrial Society', marks:6},
+      {name:'Part B Ch 12: Globalisation and Social Change',marks:6},
+      {name:'Part B Ch 13: Mass Media and Communications', marks:6},
+      {name:'Part B Ch 14: Social Movements',              marks:6},
+    ]
+  },
+
+  'Psychology': {
+    stream:'arts', icon:'🧠', examDate:'2026-02-23',
+    chapters:[
+      {name:'Unit 1: Variations in Psychological Attributes', marks:13},
+      {name:'Unit 2: Self and Personality',                marks:13},
+      {name:'Unit 3: Meeting Life Challenges',             marks:9},
+      {name:'Unit 4: Psychological Disorders',             marks:12},
+      {name:'Unit 5: Therapeutic Approaches',              marks:9},
+      {name:'Unit 6: Attitude and Social Cognition',       marks:8},
+      {name:'Unit 7: Social Influence and Group Processes',marks:6},
+    ]
+  },
+
+  'Home Science': {
+    stream:'arts', icon:'🏡', examDate:'2026-03-14',
+    chapters:[
+      {name:'Unit 1: Food Science – Nutritional Issues and Community Nutrition', marks:10},
+      {name:'Unit 2: Food Technology and Product Development', marks:10},
+      {name:'Unit 3: Fabric and Apparel – Textile Fibres and Fabric Analysis', marks:10},
+      {name:'Unit 4: Human Development across the Life Span', marks:10},
+      {name:'Unit 5: Work, Livelihood and Career – Money Management', marks:10},
+      {name:'Unit 6: Resource Management – Housing and Interior Design', marks:10},
+      {name:'Unit 7: Consumer Education and Protection',   marks:10},
+    ]
+  },
+
+  // ── SCIENCE (additional) ─────────────────────────────────
+  'Physical Education': {
+    stream:'science', icon:'🏃', examDate:'2026-02-18',
+    chapters:[
+      {name:'Ch 1: Management of Sporting Events',         marks:10},
+      {name:'Ch 2: Children and Sports',                   marks:10},
+      {name:'Ch 3: Yoga as Preventive Measure',            marks:10},
+      {name:'Ch 4: Physical Education and Sports for CWSN', marks:10},
+      {name:'Ch 5: Sports and Nutrition',                  marks:10},
+      {name:'Ch 6: Test, Measurement and Evaluation',      marks:10},
+      {name:'Ch 7: Physiology and Injuries in Sports',     marks:10},
+    ]
+  },
+
+  'Biotechnology': {
+    stream:'science', icon:'🔬', examDate:'2026-02-17',
+    chapters:[
+      {name:'Unit 1: Biotechnology – An Overview',         marks:5},
+      {name:'Unit 2: Molecules of Life',                   marks:10},
+      {name:'Unit 3: Genetics and Molecular Biology',      marks:10},
+      {name:'Unit 4: Cells and Organisms',                 marks:10},
+      {name:'Unit 5: Recombinant DNA Technology',          marks:15},
+      {name:'Unit 6: Applications of Biotechnology',       marks:20},
+    ]
+  },
+};
+
+// ═══════════════════════════════════════════════════════════
+//  EXAM PRESETS (official CBSE 2026 dates)
+// ═══════════════════════════════════════════════════════════
+const EXAM_PRESETS = {
+  cbse12sci:[
+    {subject:'Biotechnology',date:'2026-02-17',time:'10:30'},
+    {subject:'Physical Education',date:'2026-02-18',time:'10:30'},
+    {subject:'Physics',date:'2026-02-20',time:'10:30'},
+    {subject:'Chemistry',date:'2026-02-28',time:'10:30'},
+    {subject:'Mathematics',date:'2026-03-09',time:'10:30'},
+    {subject:'English Core',date:'2026-03-12',time:'10:30'},
+    {subject:'Hindi Core',date:'2026-03-16',time:'10:30'},
+    {subject:'Computer Science',date:'2026-03-25',time:'10:30'},
+    {subject:'Biology',date:'2026-03-27',time:'10:30'},
+  ],
+  cbse12arts:[
+    {subject:'Physical Education',date:'2026-02-18',time:'10:30'},
+    {subject:'Psychology',date:'2026-02-23',time:'10:30'},
+    {subject:'Geography',date:'2026-02-26',time:'10:30'},
+    {subject:'English Core',date:'2026-03-12',time:'10:30'},
+    {subject:'Home Science',date:'2026-03-14',time:'10:30'},
+    {subject:'Hindi Core',date:'2026-03-16',time:'10:30'},
+    {subject:'Political Science',date:'2026-03-20',time:'10:30'},
+    {subject:'History',date:'2026-03-30',time:'10:30'},
+    {subject:'Sociology',date:'2026-04-04',time:'10:30'},
+  ],
+  cbse12com:[
+    {subject:'Physical Education',date:'2026-02-18',time:'10:30'},
+    {subject:'Accountancy',date:'2026-02-24',time:'10:30'},
+    {subject:'Mathematics / Applied Maths',date:'2026-03-09',time:'10:30'},
+    {subject:'English Core',date:'2026-03-12',time:'10:30'},
+    {subject:'Hindi Core',date:'2026-03-16',time:'10:30'},
+    {subject:'Economics',date:'2026-03-18',time:'10:30'},
+    {subject:'Informatics Practices',date:'2026-03-25',time:'10:30'},
+    {subject:'Business Studies',date:'2026-03-28',time:'10:30'},
+  ],
+  cbse10:[
+    {subject:'Mathematics',date:'2026-02-17',time:'10:30'},
+    {subject:'English',date:'2026-02-21',time:'10:30'},
+    {subject:'Hindi',date:'2026-02-28',time:'10:30'},
+    {subject:'Science',date:'2026-03-04',time:'10:30'},
+    {subject:'Social Science',date:'2026-03-07',time:'10:30'},
+    {subject:'Sanskrit',date:'2026-03-11',time:'10:30'},
+  ],
+};
+
+const PRESET_IDATES=[
+  {title:'Practical Exams Begin',date:'2026-01-01',category:'Practical',notes:'Schools conduct Jan 1–Feb 14, 2026'},
+  {title:'Practical Exams End',date:'2026-02-14',category:'Practical',notes:''},
+  {title:'Admit Cards Released',date:'2026-01-15',category:'Admit Card',notes:'Download from cbse.gov.in'},
+  {title:'Pre-Board Exams (suggested)',date:'2026-01-10',category:'Pre-Board',notes:'Set by individual schools'},
+  {title:'CBSE Result Day (expected)',date:'2026-05-25',category:'Result',notes:'Approx. date – cbse.gov.in for official notice'},
+];
+
+// ═══════════════════════════════════════════════════════════
+//  DATA LAYER (localStorage)
+// ═══════════════════════════════════════════════════════════
+const LS_E='bp_exams_v2',LS_I='bp_idates_v2',LS_C='bp_chapters_v2',LS_S='bp_streak_v2';
+function ls(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}}
+function sv(k,v){localStorage.setItem(k,JSON.stringify(v))}
+
+let exams   =ls(LS_E,[]);
+let idates  =ls(LS_I,[]);
+let chapters=ls(LS_C,[]);
+let streak  =ls(LS_S,{lastDate:null,count:0});
+
+function persist(){sv(LS_E,exams);sv(LS_I,idates);sv(LS_C,chapters)}
+
+function updateStreak(){
+  const today=dateStr(new Date());
+  if(streak.lastDate===today)return;
+  const yest=dateStr(new Date(Date.now()-86400000));
+  streak.count=streak.lastDate===yest?streak.count+1:1;
+  streak.lastDate=today;sv(LS_S,streak);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════════
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function dateStr(d){return d.toISOString().slice(0,10)}
+function examDT(e){return new Date(`${e.date}T${e.time||'10:30'}:00`)}
+function msLeft(dt){return dt-Date.now()}
+
+function fmtCD(ms){
+  if(ms<=0)return{d:0,h:0,m:0,s:0};
+  const s=Math.floor(ms/1000);
+  return{d:Math.floor(s/86400),h:Math.floor((s%86400)/3600),m:Math.floor((s%3600)/60),s:s%60};
+}
+
+function relLbl(ds){
+  const now=new Date();now.setHours(0,0,0,0);
+  const d=new Date(ds+'T00:00:00');
+  const diff=Math.round((d-now)/86400000);
+  if(diff<0)return`${-diff}d ago`;
+  if(diff===0)return'Today';if(diff===1)return'Tomorrow';
+  if(diff<7)return`in ${diff} days`;
+  if(diff<30)return`in ${Math.round(diff/7)} wk`;
+  return`in ${Math.round(diff/30)} mo`;
+}
+
+function futureExams(){
+  return[...exams].filter(e=>examDT(e)>Date.now()).sort((a,b)=>examDT(a)-examDT(b));
+}
+function subCh(id){return chapters.filter(c=>c.subjectId===id)}
+function subPct(id){const ch=subCh(id);if(!ch.length)return 0;return Math.round(ch.filter(c=>c.done).length/ch.length*100)}
+
+// ═══════════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════════
+let currentPage='today';
+const PAGE_LABELS={'today':'🏠 Today','exams':'📝 Exams','dates':'📅 Dates','prep':'📖 Prep','dash':'📊 Dashboard','parent':'👨‍👩‍👧 Progress'};
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t=>{if(t.textContent.trim()===PAGE_LABELS[id])t.classList.add('active')});
+  currentPage=id;renderPage(id);
+}
+function renderPage(id){
+  if(id==='today')renderToday();
+  if(id==='exams')renderExams();
+  if(id==='dates')renderDates();
+  if(id==='prep')renderPrep();
+  if(id==='dash')renderDash();
+  if(id==='parent')renderParent();
+}
+document.querySelectorAll('.nav-tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.nav-tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');
+}));
+
+// ═══════════════════════════════════════════════════════════
+//  TODAY PAGE
+// ═══════════════════════════════════════════════════════════
+function renderToday(){
+  const now=new Date();
+  document.getElementById('today-date-label').textContent=now.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('today-day-label').textContent=now.toLocaleDateString('en-IN',{weekday:'long'});
+
+  // Hero
+  const fe=futureExams();
+  const heroEl=document.getElementById('today-hero');
+  if(fe.length){
+    const nxt=fe[0];const cd=fmtCD(msLeft(examDT(nxt)));
+    heroEl.innerHTML=`<div class="hero">
+      <div class="hero-label">⏰ Next Exam Coming Up!</div>
+      <div class="hero-subject">${nxt.subject}</div>
+      <div class="hero-date">📅 ${new Date(nxt.date+'T00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · 🕙 ${nxt.time}</div>
+      <div class="countdown-row">
+        <div class="countdown-unit"><div class="countdown-num" id="cd-d">${cd.d}</div><div class="countdown-lbl">Days</div></div>
+        <div class="countdown-unit"><div class="countdown-num" id="cd-h">${cd.h}</div><div class="countdown-lbl">Hrs</div></div>
+        <div class="countdown-unit"><div class="countdown-num" id="cd-m">${cd.m}</div><div class="countdown-lbl">Min</div></div>
+        <div class="countdown-unit"><div class="countdown-num" id="cd-s">${cd.s}</div><div class="countdown-lbl">Sec</div></div>
+      </div></div>`;
+  } else {
+    heroEl.innerHTML=`<div class="card" style="text-align:center;color:var(--muted);font-weight:700">No upcoming exams! <a href="#" onclick="showPage('exams')">Add exams →</a></div>`;
+  }
+
+  // Study plan
+  const plan=genPlan();
+  const planEl=document.getElementById('today-plan');
+  if(!plan.length){
+    planEl.innerHTML=`<div class="empty-state"><div class="empty-icon">🎉</div><p>Nothing urgent! Add chapters in <a href="#" onclick="showPage('prep')" style="color:var(--accent)">Prep →</a></p></div>`;
+  } else {
+    planEl.innerHTML=plan.map(p=>`
+      <div class="study-block ${p.urg}">
+        <div class="study-block-subject">${p.subject}
+          <span class="chip chip-${p.urg==='urgent'?'red':p.urg==='warning'?'yellow':'blue'}">${p.urg==='urgent'?'🔥 Urgent':p.urg==='warning'?'⚠ Behind':'✓ On Track'}</span>
+        </div>
+        <div class="study-block-meta">${p.days} days to exam · ${p.pending} chapters pending</div>
+        ${p.topics.map(t=>`<div class="study-block-topic">• ${t}</div>`).join('')}
+      </div>`).join('');
+  }
+
+  // Upcoming 7 days
+  const in7=new Date(Date.now()+7*86400000);
+  const upcoming=[
+    ...exams.filter(e=>{const d=examDT(e);return d>now&&d<=in7}).map(e=>({title:e.subject+' Exam',date:e.date,type:'exam'})),
+    ...idates.filter(d=>d.date>=dateStr(now)&&d.date<=dateStr(in7)).map(d=>({title:d.title,date:d.date,type:d.category})),
+  ].sort((a,b)=>a.date.localeCompare(b.date));
+  document.getElementById('today-upcoming').innerHTML=upcoming.length
+    ?upcoming.map(u=>`<div class="date-row"><div class="date-dot ${u.type==='exam'?'urgent':''}"></div><div class="date-info"><div class="date-title">${u.title}</div><div class="date-sub">${u.type}</div></div><div class="date-when">${relLbl(u.date)}</div></div>`).join('')
+    :`<p class="text-muted text-sm" style="font-weight:700">Nothing in the next 7 days. 😌</p>`;
+}
+
+function genPlan(){
+  const plan=[];
+  for(const exam of futureExams()){
+    const days=Math.ceil((examDT(exam)-Date.now())/86400000);
+    if(days>60)continue;
+    const ch=subCh(exam.id);
+    const pending=ch.filter(c=>!c.done);
+    if(!pending.length)continue;
+    const perDay=Math.max(1,Math.ceil(pending.length/Math.max(1,days)));
+    const topics=pending.slice(0,perDay).map(c=>c.name);
+    let urg='ok';
+    if(days<=7)urg='urgent';else if(days<=14)urg='warning';
+    const overdue=pending.filter(c=>c.targetDate&&c.targetDate<dateStr(new Date())).length;
+    if(overdue>0&&urg==='ok')urg='warning';
+    plan.push({subject:exam.subject,days,pending:pending.length,topics,urg});
+  }
+  const ord={urgent:0,warning:1,ok:2};
+  return plan.sort((a,b)=>ord[a.urg]-ord[b.urg]);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  EXAMS PAGE
+// ═══════════════════════════════════════════════════════════
+function renderExams(){
+  const grid=document.getElementById('exam-grid');
+  if(!exams.length){grid.innerHTML=`<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📝</div><p>No exams yet. Load a CBSE preset or add your own.</p></div>`;return}
+  const sorted=[...exams].sort((a,b)=>a.date.localeCompare(b.date));
+  const nextId=futureExams()[0]?.id;
+  const bgs=['#fff9e1','#fce4ec','#e3f2fd','#e8f5e9','#fff3e0','#f3e5f5','#e0f7fa','#fafafa'];
+  grid.innerHTML=sorted.map((e,i)=>{
+    const ms=msLeft(examDT(e));const done=ms<=0;
+    const cd=fmtCD(ms);const pct=subPct(e.id);
+    let badge='';
+    if(done)badge=`<span class="exam-card-badge badge-done">✅ Done</span>`;
+    else if(e.id===nextId)badge=`<span class="exam-card-badge badge-next">⭐ Next</span>`;
+    else{const d=Math.ceil(ms/86400000);if(d<=3)badge=`<span class="exam-card-badge badge-danger">🔥 ${d}d!</span>`}
+    const icon=CBSE_SYLLABUS[e.subject]?.icon||'📚';
+    return`<div class="exam-card ${e.id===nextId?'next-exam':''}" style="background:${bgs[i%bgs.length]}">
+      ${badge}
+      <div class="exam-card-subject">${icon} ${e.subject}</div>
+      <div class="exam-card-date">📅 ${new Date(e.date+'T00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'})} · 🕙 ${e.time} · ${e.board||'CBSE'} ${e.cls||'12'}</div>
+      <div class="exam-card-countdown">${done?'🎉 Done!':'⏱ '+cd.d+'d '+cd.h+'h '+cd.m+'m'}</div>
+      <div class="exam-card-progress">
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+        <div class="progress-pct">📖 ${pct}% prep done (${subCh(e.id).filter(c=>c.done).length}/${subCh(e.id).length} chapters)</div>
+      </div>
+      <div class="exam-card-actions">
+        <button class="btn btn-secondary btn-sm" onclick="editExam('${e.id}')">✏️</button>
+        <button class="btn btn-blue btn-sm" onclick="setActiveSub('${e.id}');showPage('prep')">📖 Prep</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteExam('${e.id}')">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DATES PAGE
+// ═══════════════════════════════════════════════════════════
+function renderDates(){
+  const list=document.getElementById('dates-list');
+  const all=[...idates].sort((a,b)=>a.date.localeCompare(b.date));
+  if(!all.length){list.innerHTML=`<div class="empty-state"><div class="empty-icon">🗓️</div><p>No important dates yet.</p></div>`;return}
+  const today=dateStr(new Date());
+  list.innerHTML=all.map(d=>{
+    const past=d.date<today;
+    const diff=Math.ceil((new Date(d.date+'T00:00')-new Date())/86400000);
+    const dot=past?'done':diff<=3?'urgent':diff<=7?'soon':'';
+    return`<div class="date-row">
+      <div class="date-dot ${dot}"></div>
+      <div class="date-info">
+        <div class="date-title">${d.title} <span class="chip chip-${past?'green':'blue'}">${d.category}</span></div>
+        <div class="date-sub">${new Date(d.date+'T00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'long',year:'numeric'})}${d.notes?' · '+d.notes:''}</div>
+      </div>
+      <div class="date-when" style="color:${past?'var(--muted)':diff<=3?'var(--red)':'var(--accent)'}">${relLbl(d.date)}</div>
+      <div class="date-actions">
+        <button class="btn btn-icon btn-secondary btn-sm" onclick="editIDate('${d.id}')">✏️</button>
+        <button class="btn btn-icon btn-danger btn-sm" onclick="deleteIDate('${d.id}')">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PREP PAGE
+// ═══════════════════════════════════════════════════════════
+let activeSub=null;
+
+function renderPrep(){
+  const tabsEl=document.getElementById('subject-tabs');
+  const contentEl=document.getElementById('prep-content');
+  if(!exams.length){tabsEl.innerHTML='';contentEl.innerHTML=`<div class="empty-state"><div class="empty-icon">📖</div><p>Add exams first, then load chapters here.</p></div>`;return}
+  if(!activeSub||!exams.find(e=>e.id===activeSub))activeSub=exams[0].id;
+
+  tabsEl.innerHTML=exams.map(e=>{
+    const pct=subPct(e.id);const icon=CBSE_SYLLABUS[e.subject]?.icon||'📚';
+    return`<button class="subject-tab ${e.id===activeSub?'active':''}" onclick="setActiveSub('${e.id}')">${icon} ${e.subject} <span style="opacity:.7;font-size:.68rem">${pct}%</span></button>`;
+  }).join('');
+
+  const exam=exams.find(e=>e.id===activeSub);if(!exam)return;
+  const ch=subCh(exam.id);
+  const daysLeft=Math.ceil((examDT(exam)-Date.now())/86400000);
+  const pct=subPct(exam.id);
+  const doneCt=ch.filter(c=>c.done).length;
+  const readiness=pct>0?Math.round(pct*0.7+Math.min(pct,100)*0.3):0;
+  const readColor=readiness>=70?'#2e7d32':readiness>=40?'#f57f17':'#c62828';
+  const today=dateStr(new Date());
+  const sylData=CBSE_SYLLABUS[exam.subject];
+  const totalMarks=ch.reduce((s,c)=>s+(c.marks||0),0);
+  const doneMarks=ch.filter(c=>c.done).reduce((s,c)=>s+(c.marks||0),0);
+
+  contentEl.innerHTML=`
+    <div class="card" style="background:#fff9e1">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <div>
+          <div class="section-heading">Subject</div>
+          <div style="font-size:1.05rem;font-weight:900">${sylData?.icon||'📚'} ${exam.subject}</div>
+          <div class="text-sm text-muted" style="font-weight:700">📅 ${new Date(exam.date+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})} · ${daysLeft>0?daysLeft+' days left':'Past'}</div>
+          ${totalMarks>0?`<div class="text-sm" style="font-weight:700;color:var(--accent2);margin-top:3px">📊 ${doneMarks}/${totalMarks} marks covered</div>`:''}
+        </div>
+        <div style="flex:1;min-width:140px">
+          <div class="progress-bar-wrap" style="height:12px"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+          <div class="text-sm text-muted mt-8" style="font-weight:700">${doneCt}/${ch.length} chapters done · ${pct}%</div>
+        </div>
+        <div class="readiness-score" style="min-width:80px">
+          <div class="readiness-num" style="color:${readColor}">${readiness}</div>
+          <div class="readiness-label">Readiness</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between">
+        <span>📋 Chapters &amp; Topics</span>
+        ${ch.length>0?`<button class="btn btn-green btn-sm" onclick="markAllDone('${exam.id}')">✅ Mark All Done</button>`:''}
+      </div>
+      ${ch.length===0?`<p class="text-muted text-sm" style="font-weight:700">No chapters yet. <a href="#" onclick="openSyllabusModal()" style="color:var(--accent)">Load CBSE syllabus →</a> or <a href="#" onclick="openAddChapterModal()" style="color:var(--accent)">add manually.</a></p>`:''}
+      ${ch.map(c=>{
+        const overdue=!c.done&&c.targetDate&&c.targetDate<today;
+        return`<div class="chapter-row">
+          <div class="chapter-check ${c.done?'done':''}" onclick="toggleCh('${c.id}')">${c.done?'✓':''}</div>
+          <div class="chapter-name ${c.done?'done':''}">${c.name}</div>
+          ${c.marks?`<span class="chapter-marks">${c.marks}M</span>`:''}
+          ${c.targetDate?`<div class="chapter-target ${overdue?'overdue':''}">📅${overdue?'⚠':''} ${new Date(c.targetDate+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</div>`:''}
+          <button class="btn btn-icon btn-danger btn-sm" onclick="deleteCh('${c.id}')">🗑</button>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function setActiveSub(id){
+  activeSub=id;renderPrep();
+  if(currentPage!=='prep'){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById('page-prep').classList.add('active');
+    document.querySelectorAll('.nav-tab').forEach(t=>{t.classList.remove('active');if(t.textContent.trim()==='📖 Prep')t.classList.add('active')});
+    currentPage='prep';
+  }
+}
+
+function markAllDone(examId){
+  chapters.filter(c=>c.subjectId===examId).forEach(c=>c.done=true);
+  persist();updateStreak();renderPrep();if(currentPage==='dash')renderDash();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SYLLABUS MODAL (Load full chapter list)
+// ═══════════════════════════════════════════════════════════
+let syllabusStreamFilter='all';
+
+function openSyllabusModal(){
+  if(!exams.length){alert('Add exams first so we know which subjects to show!');return}
+  syllabusStreamFilter='all';
+  document.querySelectorAll('.stream-tab').forEach((t,i)=>{t.classList.toggle('active',i===0)});
+  renderSyllabusGrid();
+  openModal('modal-syllabus');
+}
+
+function filterSyllabusStream(stream,btn){
+  syllabusStreamFilter=stream;
+  document.querySelectorAll('.stream-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  renderSyllabusGrid();
+}
+
+function renderSyllabusGrid(){
+  const grid=document.getElementById('syllabus-grid');
+  // Only show subjects that exist in CBSE_SYLLABUS AND match an exam the student has
+  const mySubjects=new Set(exams.map(e=>e.subject));
+  const entries=Object.entries(CBSE_SYLLABUS).filter(([subj,data])=>{
+    if(!mySubjects.has(subj))return false;
+    if(syllabusStreamFilter==='all')return true;
+    return data.stream===syllabusStreamFilter;
+  });
+  if(!entries.length){
+    grid.innerHTML=`<p class="text-muted text-sm" style="font-weight:700;padding:16px">No matching subjects found. Add exams first.</p>`;
+    return;
+  }
+  grid.innerHTML=entries.map(([subj,data])=>{
+    const examObj=exams.find(e=>e.subject===subj);
+    const existing=examObj?subCh(examObj.id).length:0;
+    const total=data.chapters.length;
+    return`<button class="syllabus-subject-btn" onclick="loadSyllabusChapters('${subj}')">
+      <span class="subj-icon">${data.icon}</span>
+      <div class="subj-info">
+        <span>${subj}</span>
+        <small>${total} chapters · ${existing} already loaded</small>
+      </div>
+    </button>`;
+  }).join('');
+}
+
+function loadSyllabusChapters(subj){
+  const data=CBSE_SYLLABUS[subj];if(!data)return;
+  const examObj=exams.find(e=>e.subject===subj);
+  if(!examObj){alert(`Add "${subj}" as an exam first!`);return}
+  const existing=new Set(subCh(examObj.id).map(c=>c.name));
+  let added=0;
+  // Spread target dates evenly between today and exam date
+  const examDate=new Date(examObj.date+'T00:00');
+  const today=new Date();today.setHours(0,0,0,0);
+  const totalDays=Math.max(1,Math.ceil((examDate-today)/86400000));
+  const remaining=data.chapters.filter(ch=>!existing.has(ch.name));
+  const step=Math.max(1,Math.floor(totalDays/(remaining.length+1)));
+
+  remaining.forEach((ch,idx)=>{
+    const tgt=new Date(today);tgt.setDate(tgt.getDate()+(idx+1)*step);
+    const targetDate=tgt<=examDate?dateStr(tgt):dateStr(examDate);
+    chapters.push({id:uid(),subjectId:examObj.id,name:ch.name,marks:ch.marks||0,targetDate,done:false});
+    added++;
+  });
+  persist();
+  closeModal('modal-syllabus');
+  activeSub=examObj.id;
+  renderPrep();
+  if(currentPage!=='prep')showPage('prep');
+  if(added)alert(`✅ Loaded ${added} chapters for ${subj} with auto-spaced target dates!`);
+  else alert(`All chapters for ${subj} are already loaded.`);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════════════════════════
+function renderDash(){
+  const fe=futureExams();
+  const totalCh=chapters.length;
+  const doneCh=chapters.filter(c=>c.done).length;
+  const ovPct=totalCh?Math.round(doneCh/totalCh*100):0;
+  const totalMarks=chapters.reduce((s,c)=>s+(c.marks||0),0);
+  const doneMarks=chapters.filter(c=>c.done).reduce((s,c)=>s+(c.marks||0),0);
+  const bgs=['#fce4ec','#e3f2fd','#fff9c4','#c8e6c9','#ffe0b2','#e1bee7'];
+  document.getElementById('dash-stats').innerHTML=[
+    {num:exams.length,lbl:'Total Exams',bg:bgs[0]},
+    {num:fe.length,lbl:'Upcoming',bg:bgs[1]},
+    {num:totalCh,lbl:'Chapters',bg:bgs[2]},
+    {num:doneCh,lbl:'Done ✅',bg:bgs[3]},
+    {num:ovPct+'%',lbl:'Overall Prep',bg:bgs[4]},
+    {num:totalMarks>0?doneMarks+'/'+totalMarks:'—',lbl:'Marks Covered',bg:bgs[5]},
+  ].map(s=>`<div class="stat-card" style="background:${s.bg}"><div class="stat-num">${s.num}</div><div class="stat-lbl">${s.lbl}</div></div>`).join('');
+
+  // Warnings
+  const warns=[];
+  for(let i=0;i<fe.length-1;i++){
+    const diff=(examDT(fe[i+1])-examDT(fe[i]))/86400000;
+    if(diff<=2)warns.push({icon:'⚡',text:`${fe[i].subject} and ${fe[i+1].subject} are only ${Math.round(diff)} day(s) apart!`});
+  }
+  exams.forEach(e=>{
+    const pct=subPct(e.id);const dL=Math.ceil((examDT(e)-Date.now())/86400000);
+    if(dL>0&&dL<7&&pct<70)warns.push({icon:'📉',text:`${e.subject}: only ${pct}% done with ${dL} days left!`});
+    else if(dL>0&&dL<14&&pct<40)warns.push({icon:'⚠️',text:`${e.subject}: ${pct}% complete, exam in ${dL} days.`});
+    if(subCh(e.id).length===0&&dL>0)warns.push({icon:'📚',text:`${e.subject} has no chapters loaded yet!`});
+  });
+  const today=dateStr(new Date());
+  const ov=chapters.filter(c=>!c.done&&c.targetDate&&c.targetDate<today).length;
+  if(ov>0)warns.push({icon:'📅',text:`${ov} chapter target date(s) overdue.`});
+
+  document.getElementById('warnings-list').innerHTML=warns.length
+    ?warns.map(w=>`<li class="warning-item"><span class="warning-icon">${w.icon}</span><span>${w.text}</span></li>`).join('')
+    :`<li class="warning-item"><span class="warning-icon">🎉</span><span>No warnings! Shin-chan is proud of you!</span></li>`;
+
+  // Readiness bars
+  document.getElementById('dash-readiness').innerHTML=exams.length
+    ?exams.map(e=>{
+      const pct=subPct(e.id);
+      const dL=Math.ceil((examDT(e)-Date.now())/86400000);
+      const r=pct>0?Math.round(pct*0.7+Math.min(pct,100)*0.3):0;
+      const col=r>=70?'#2e7d32':r>=40?'#f57f17':'#c62828';
+      const icon=CBSE_SYLLABUS[e.subject]?.icon||'📚';
+      const ch=subCh(e.id);
+      const mTotal=ch.reduce((s,c)=>s+(c.marks||0),0);
+      const mDone=ch.filter(c=>c.done).reduce((s,c)=>s+(c.marks||0),0);
+      return`<div style="margin-bottom:14px">
+        <div class="flex-row" style="margin-bottom:4px">
+          <span style="font-weight:800;font-size:.86rem">${icon} ${e.subject}</span>
+          ${mTotal>0?`<span class="chip chip-blue" style="font-size:.65rem">${mDone}/${mTotal}M</span>`:''}
+          <span class="ml-auto text-sm" style="color:${col};font-weight:800">${r}/100</span>
+          <span class="text-sm text-muted" style="margin-left:7px;font-weight:700">${dL>0?dL+'d':'past'}</span>
+        </div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%;background:linear-gradient(90deg,${col},${col}99)"></div></div>
+      </div>`;
+    }).join('')
+    :`<p class="text-muted text-sm" style="font-weight:700">Add exams to see readiness.</p>`;
+
+  // Streak
+  document.getElementById('dash-streak').innerHTML=`
+    <div style="display:flex;align-items:center;gap:14px;padding:8px 0">
+      <div style="font-size:2.5rem">🔥</div>
+      <div><div style="font-size:1.8rem;font-weight:900;color:#fb8c00">${streak.count}</div>
+      <div class="text-sm text-muted" style="font-weight:700">Day streak · Last active: ${streak.lastDate||'never'}</div></div>
+      <div style="margin-left:auto;font-size:2rem">${streak.count>=7?'🏆':streak.count>=3?'🥈':streak.count>=1?'🥉':'😴'}</div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MODALS – Exam CRUD
+// ═══════════════════════════════════════════════════════════
+let editExamId=null;
+function openAddExamModal(){
+  editExamId=null;
+  document.getElementById('modal-exam-title').textContent='📝 Add Exam';
+  ['exam-subject','exam-date'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('exam-time').value='10:30';
+  document.getElementById('exam-board').value='CBSE';
+  document.getElementById('exam-class').value='12';
+  openModal('modal-exam');
+}
+function editExam(id){
+  const e=exams.find(x=>x.id===id);if(!e)return;
+  editExamId=id;
+  document.getElementById('modal-exam-title').textContent='✏️ Edit Exam';
+  document.getElementById('exam-subject').value=e.subject;
+  document.getElementById('exam-date').value=e.date;
+  document.getElementById('exam-time').value=e.time||'10:30';
+  document.getElementById('exam-board').value=e.board||'CBSE';
+  document.getElementById('exam-class').value=e.cls||'12';
+  openModal('modal-exam');
+}
+function saveExam(){
+  const subject=document.getElementById('exam-subject').value.trim();
+  const date=document.getElementById('exam-date').value;
+  const time=document.getElementById('exam-time').value||'10:30';
+  const board=document.getElementById('exam-board').value.trim()||'CBSE';
+  const cls=document.getElementById('exam-class').value.trim()||'12';
+  if(!subject||!date){alert('Subject and date are required!');return}
+  if(editExamId){const idx=exams.findIndex(e=>e.id===editExamId);if(idx!==-1)Object.assign(exams[idx],{subject,date,time,board,cls})}
+  else exams.push({id:uid(),subject,date,time,board,cls});
+  persist();closeModal('modal-exam');renderPage(currentPage);
+}
+function deleteExam(id){
+  if(!confirm('Delete this exam and all its chapters?'))return;
+  exams=exams.filter(e=>e.id!==id);chapters=chapters.filter(c=>c.subjectId!==id);
+  persist();renderPage(currentPage);
+}
+
+// ── Preset ──
+function openPresetModal(){openModal('modal-preset')}
+function loadPreset(){
+  const choice=document.getElementById('preset-choice').value;
+  const list=EXAM_PRESETS[choice]||[];
+  const existing=new Set(exams.map(e=>e.subject.toLowerCase()));
+  let added=0;
+  list.forEach(p=>{
+    if(!existing.has(p.subject.toLowerCase())){
+      exams.push({id:uid(),subject:p.subject,date:p.date,time:p.time,board:'CBSE',cls:choice.includes('10')?'10':'12'});
+      added++;
+    }
+  });
+  if(!idates.length)PRESET_IDATES.forEach(d=>idates.push({id:uid(),...d}));
+  persist();closeModal('modal-preset');renderPage(currentPage);
+  alert(added?`🎉 Added ${added} exam(s) from CBSE 2026 schedule!`:'All exams in this preset already exist.');
+}
+
+// ── Important Dates ──
+let editIDateId=null;
+function openAddDateModal(){
+  editIDateId=null;
+  document.getElementById('modal-date-title').textContent='📅 Add Important Date';
+  ['idate-title','idate-date','idate-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('idate-category').value='Other';
+  openModal('modal-date');
+}
+function editIDate(id){
+  const d=idates.find(x=>x.id===id);if(!d)return;
+  editIDateId=id;
+  document.getElementById('modal-date-title').textContent='✏️ Edit Date';
+  document.getElementById('idate-title').value=d.title;
+  document.getElementById('idate-date').value=d.date;
+  document.getElementById('idate-category').value=d.category;
+  document.getElementById('idate-notes').value=d.notes||'';
+  openModal('modal-date');
+}
+function saveIDate(){
+  const title=document.getElementById('idate-title').value.trim();
+  const date=document.getElementById('idate-date').value;
+  const category=document.getElementById('idate-category').value;
+  const notes=document.getElementById('idate-notes').value.trim();
+  if(!title||!date){alert('Title and date are required!');return}
+  if(editIDateId){const idx=idates.findIndex(d=>d.id===editIDateId);if(idx!==-1)Object.assign(idates[idx],{title,date,category,notes})}
+  else idates.push({id:uid(),title,date,category,notes});
+  persist();closeModal('modal-date');renderPage(currentPage);
+}
+function deleteIDate(id){if(!confirm('Delete?'))return;idates=idates.filter(d=>d.id!==id);persist();renderPage(currentPage)}
+
+// ── Chapters ──
+function openAddChapterModal(){
+  const sel=document.getElementById('chapter-subject-sel');
+  sel.innerHTML=exams.map(e=>`<option value="${e.id}">${e.subject}</option>`).join('');
+  if(activeSub)sel.value=activeSub;
+  document.getElementById('chapter-name').value='';
+  document.getElementById('chapter-target').value='';
+  document.getElementById('chapter-marks').value='';
+  openModal('modal-chapter');
+}
+function saveChapter(){
+  const subjectId=document.getElementById('chapter-subject-sel').value;
+  const name=document.getElementById('chapter-name').value.trim();
+  const targetDate=document.getElementById('chapter-target').value||null;
+  const marks=parseInt(document.getElementById('chapter-marks').value)||0;
+  if(!subjectId||!name){alert('Subject and name required!');return}
+  chapters.push({id:uid(),subjectId,name,marks,targetDate,done:false});
+  persist();closeModal('modal-chapter');activeSub=subjectId;renderPrep();
+}
+function toggleCh(id){
+  const c=chapters.find(x=>x.id===id);
+  if(c){c.done=!c.done;persist();updateStreak();renderPrep();if(currentPage==='dash')renderDash();if(currentPage==='today')renderToday()}
+}
+function deleteCh(id){chapters=chapters.filter(c=>c.id!==id);persist();renderPrep()}
+
+// ── Modal helpers ──
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+document.querySelectorAll('.modal-overlay').forEach(ov=>ov.addEventListener('click',e=>{if(e.target===ov)ov.classList.remove('open')}));
+
+// ═══════════════════════════════════════════════════════════
+//  EXPORT .ics
+// ═══════════════════════════════════════════════════════════
+function exportICS(){
+  if(!exams.length&&!idates.length){alert('Nothing to export yet!');return}
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ShinBoardPrep//EN','CALSCALE:GREGORIAN'];
+  const icsDate=(ds,ts)=>new Date(`${ds}T${ts||'10:30'}:00`).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+  exams.forEach(e=>{
+    lines.push('BEGIN:VEVENT',`UID:${e.id}@shin`,`DTSTART:${icsDate(e.date,e.time)}`,
+      `DTEND:${icsDate(e.date,e.time).replace(/T\d{6}/,'T133000')}`,
+      `SUMMARY:${e.subject} Board Exam (${e.board} ${e.cls})`,`DESCRIPTION:${e.time}`,'END:VEVENT');
+  });
+  idates.forEach(d=>{
+    lines.push('BEGIN:VEVENT',`UID:${d.id}@shin`,`DTSTART;VALUE=DATE:${d.date.replace(/-/g,'')}`,
+      `DTEND;VALUE=DATE:${d.date.replace(/-/g,'')}`,`SUMMARY:${d.title} [${d.category}]`,
+      ...(d.notes?[`DESCRIPTION:${d.notes}`]:[]),'END:VEVENT');
+  });
+  lines.push('END:VCALENDAR');
+  const blob=new Blob([lines.join('\r\n')],{type:'text/calendar'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='board_exams.ics';a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RESET
+// ═══════════════════════════════════════════════════════════
+function resetAll(){
+  if(!confirm('Delete ALL data? Even Shin-chan cannot recover it!'))return;
+  exams=[];idates=[];chapters=[];streak={lastDate:null,count:0};
+  persist();sv(LS_S,streak);renderPage(currentPage);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  LIVE COUNTDOWN TICK
+// ═══════════════════════════════════════════════════════════
+function tick(){
+  const nxt=futureExams()[0];if(!nxt)return;
+  const cd=fmtCD(msLeft(examDT(nxt)));
+  ['d','h','m','s'].forEach(k=>{const el=document.getElementById('cd-'+k);if(el)el.textContent=cd[k]});
+}
+setInterval(tick,1000);
+
+// ═══════════════════════════════════════════════════════════
+//  NOTIFICATIONS
+// ═══════════════════════════════════════════════════════════
+if('Notification'in window&&Notification.permission==='default')Notification.requestPermission();
+setTimeout(()=>{
+  if(!('Notification'in window)||Notification.permission!=='granted')return;
+  const fe=futureExams();if(!fe.length)return;
+  const nxt=fe[0];const dL=Math.ceil((examDT(nxt)-Date.now())/86400000);
+  if(dL===1)new Notification('📚 Shin-chan says!',{body:`${nxt.subject} is TOMORROW! Wake up!! 😱`});
+  else if(dL===3)new Notification('📚 Shin-chan says!',{body:`${nxt.subject} in 3 days! Stop watching Action Kamen! 🦸`});
+},2500);
+
+// ═══════════════════════════════════════════════════════════
+//  SHIN-CHAN QUOTES
+// ═══════════════════════════════════════════════════════════
+const QUOTES=['Ehhhh?! Another exam?! 😱','Action Kamen says: Don\'t skip chapters! 🦸','Buta no hizama de nugitataho! Study now! 🐷','Mama will be angry if you don\'t study! 👩','Nene-chan finishes chapters on time. 📚','Bo-chan barely talks but always studies! 📖','Kasukabe Defence Force: Defend your marks! 🛡️','Nanako-sensei says give your best! 🌸','Even Shiro (the dog) knows this chapter! 🐶','Don\'t be lazy like me — Shin-chan 😅','Yoshinaga-sensei is watching your progress! 👀','Mitzi (mama) says no TV until you study! 📺'];
+function shinMessage(){alert('💬 Shin-chan says:\n\n'+QUOTES[Math.floor(Math.random()*QUOTES.length)])}
+
+// ═══════════════════════════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════════════════════════
+updateStreak();
+renderToday();
+</script>
+</body>
+</html>
