@@ -301,6 +301,28 @@ a{color:var(--accent)}
   .nav-tab{padding:4px 8px;font-size:.72rem}.hero-subject{font-size:1.3rem}
   .countdown-num{font-size:1.4rem}.mascot-corner{bottom:10px;right:10px}
 }
+/* ── Toast notification ── */
+.toast{
+  position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:#212121;color:#fff;padding:12px 22px;border-radius:50px;
+  font-size:.85rem;font-weight:800;font-family:'Nunito',sans-serif;
+  border:3px solid #212121;box-shadow:4px 4px 0 rgba(0,0,0,.3);
+  z-index:9000;opacity:0;transition:all .35s;pointer-events:none;
+  max-width:92vw;text-align:center;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.green{background:#2e7d32;border-color:#1b5e20}
+.toast.red{background:#c62828;border-color:#b71c1c}
+.toast.blue{background:#1565c0;border-color:#0d47a1}
+/* ── Preload banner (shown once after first login) ── */
+.preload-banner{
+  background:linear-gradient(90deg,#43a047,#1e88e5);
+  border-bottom:3px solid #212121;
+  color:#fff;font-weight:800;font-size:.82rem;
+  padding:9px 18px;display:flex;align-items:center;gap:10px;
+  flex-wrap:wrap;
+}
+.preload-banner.hidden{display:none}
 </style>
 </head>
 <body>
@@ -482,6 +504,17 @@ a{color:var(--accent)}
   </div>
 </nav>
 <div class="fun-strip">🌟 ACTION KAMEN SAYS: STUDY HARD, PLAY HARDER! CBSE 2026-27 SYLLABUS LOADED! 🌟</div>
+
+<!-- Preload success banner (shown once after first login) -->
+<div class="preload-banner hidden" id="preload-banner">
+  <span>🎉</span>
+  <span id="preload-banner-text">All CBSE Class 12 exams &amp; chapters loaded!</span>
+  <button onclick="document.getElementById('preload-banner').classList.add('hidden')"
+    style="margin-left:auto;background:rgba(255,255,255,.25);border:2px solid rgba(255,255,255,.5);border-radius:50px;color:#fff;padding:3px 12px;font-weight:800;cursor:pointer;font-family:'Nunito',sans-serif;font-size:.78rem">Got it ✕</button>
+</div>
+
+<!-- Toast element -->
+<div class="toast" id="global-toast"></div>
 
 <main class="content">
 
@@ -770,14 +803,16 @@ function hashPass(p){ let h=0; for(let i=0;i<p.length;i++){h=(Math.imul(31,h)+p.
 // Per-user localStorage keys
 function userKey(username, suffix){ return `bp_data_${username}_${suffix}`; }
 
-// ── Seed a demo student & parent account on first run ──
+// ── Seed demo accounts on very first run ──
+// (runs before CBSE_SYLLABUS is defined, so actual chapter loading
+//  happens inside bootApp → autoPreloadCBSE12 on first login)
 (function seedDemo(){
   const users = getUsers();
   if(!users['demo_student']){
     users['demo_student'] = { hash: hashPass('student123'), fname:'Shin', lname:'Nohara', role:'student', linkedStudents:[] };
   }
   if(!users['demo_parent']){
-    users['demo_parent'] = { hash: hashPass('parent123'), fname:'Mitzi', lname:'Nohara', role:'parent', linkedStudents:['demo_student'] };
+    users['demo_parent']  = { hash: hashPass('parent123'),  fname:'Mitzi', lname:'Nohara',  role:'parent',  linkedStudents:['demo_student'] };
   }
   saveUsers(users);
 })();
@@ -893,6 +928,18 @@ function bootApp(uname, user, viewing){
   // Switch data context
   if(currentRole === 'student'){
     loadStudentData(uname);
+    // Auto-preload CBSE Class 12 preset for brand-new accounts
+    if(exams.length === 0){
+      autoPreloadCBSE12(uname);
+      // Show a welcome toast after a short delay so the UI has rendered
+      setTimeout(() => {
+        const subjectCount = exams.length;
+        const chapterCount = chapters.length;
+        const msg = `🎉 Loaded ${subjectCount} CBSE Class 12 exams & ${chapterCount} chapters automatically!`;
+        showToast(msg, 'green', 6000);
+        showPreloadBanner(msg.replace('🎉 ',''));
+      }, 800);
+    }
   } else {
     // Parent views a student's data (read-only)
     loadStudentData(viewing);
@@ -930,6 +977,57 @@ function loadStudentData(uname){
   idates   = ls(userKey(uname,'idates'),   []);
   chapters = ls(userKey(uname,'chapters'), []);
   streak   = ls(userKey(uname,'streak'),   {lastDate:null, count:0});
+}
+
+// ── Auto-preload CBSE Class 12 data for brand-new student accounts ──
+// Called once right after a student logs in for the first time (exams === []).
+function autoPreloadCBSE12(uname){
+  // 1. Load all three Class 12 stream exam presets so every common subject is covered
+  const streams = ['cbse12sci', 'cbse12arts', 'cbse12com'];
+  const existing = new Set(exams.map(e => e.subject.toLowerCase()));
+
+  streams.forEach(stream => {
+    (EXAM_PRESETS[stream] || []).forEach(p => {
+      if(!existing.has(p.subject.toLowerCase())){
+        exams.push({ id: uid(), subject: p.subject, date: p.date, time: p.time, board: 'CBSE', cls: '12' });
+        existing.add(p.subject.toLowerCase());
+      }
+    });
+  });
+
+  // 2. Load standard important dates
+  if(!idates.length){
+    PRESET_IDATES.forEach(d => idates.push({ id: uid(), ...d }));
+  }
+
+  // 3. Load full CBSE syllabus chapters for every exam that has a matching syllabus entry
+  exams.forEach(exam => {
+    const data = CBSE_SYLLABUS[exam.subject];
+    if(!data) return;
+    const alreadyLoaded = new Set(chapters.filter(c => c.subjectId === exam.id).map(c => c.name));
+    if(alreadyLoaded.size > 0) return; // already has chapters
+
+    const examDate = new Date(exam.date + 'T00:00');
+    const today    = new Date(); today.setHours(0,0,0,0);
+    const totalDays = Math.max(1, Math.ceil((examDate - today) / 86400000));
+    const step      = Math.max(1, Math.floor(totalDays / (data.chapters.length + 1)));
+
+    data.chapters.forEach((ch, idx) => {
+      const tgt = new Date(today);
+      tgt.setDate(tgt.getDate() + (idx + 1) * step);
+      const targetDate = tgt <= examDate ? dateStr(tgt) : dateStr(examDate);
+      chapters.push({
+        id: uid(), subjectId: exam.id,
+        name: ch.name, marks: ch.marks || 0,
+        targetDate, done: false
+      });
+    });
+  });
+
+  // 4. Persist everything under this user's namespace
+  sv(userKey(uname,'exams'),    exams);
+  sv(userKey(uname,'idates'),   idates);
+  sv(userKey(uname,'chapters'), chapters);
 }
 
 // Override persist() to save into the correct user namespace
@@ -1179,7 +1277,7 @@ function renderParent(){
 // Enter key on login form
 document.getElementById('login-pass').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
 document.getElementById('login-user').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
-</script>
+
 // ═══════════════════════════════════════════════════════════
 //  CBSE 2026-27 FULL SYLLABUS DATA
 // ═══════════════════════════════════════════════════════════
@@ -1615,11 +1713,13 @@ let streak  =ls(LS_S,{lastDate:null,count:0});
 function persist(){sv(LS_E,exams);sv(LS_I,idates);sv(LS_C,chapters)}
 
 function updateStreak(){
+  if(currentRole==='parent') return; // parents don't have streaks
   const today=dateStr(new Date());
   if(streak.lastDate===today)return;
   const yest=dateStr(new Date(Date.now()-86400000));
   streak.count=streak.lastDate===yest?streak.count+1:1;
-  streak.lastDate=today;sv(LS_S,streak);
+  streak.lastDate=today;
+  if(currentUser) sv(userKey(currentUser,'streak'),streak);
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -1943,6 +2043,7 @@ function renderSyllabusGrid(){
 }
 
 function loadSyllabusChapters(subj){
+  if(currentRole==='parent'){alert('Parents can only view, not edit!');return}
   const data=CBSE_SYLLABUS[subj];if(!data)return;
   const examObj=exams.find(e=>e.subject===subj);
   if(!examObj){alert(`Add "${subj}" as an exam first!`);return}
@@ -2068,6 +2169,7 @@ function editExam(id){
   openModal('modal-exam');
 }
 function saveExam(){
+  if(currentRole==='parent'){alert('Parents can only view, not edit!');return}
   const subject=document.getElementById('exam-subject').value.trim();
   const date=document.getElementById('exam-date').value;
   const time=document.getElementById('exam-time').value||'10:30';
@@ -2079,6 +2181,7 @@ function saveExam(){
   persist();closeModal('modal-exam');renderPage(currentPage);
 }
 function deleteExam(id){
+  if(currentRole==='parent'){alert('Parents can only view, not edit!');return}
   if(!confirm('Delete this exam and all its chapters?'))return;
   exams=exams.filter(e=>e.id!==id);chapters=chapters.filter(c=>c.subjectId!==id);
   persist();renderPage(currentPage);
@@ -2144,6 +2247,7 @@ function openAddChapterModal(){
   openModal('modal-chapter');
 }
 function saveChapter(){
+  if(currentRole==='parent'){alert('Parents can only view, not edit!');return}
   const subjectId=document.getElementById('chapter-subject-sel').value;
   const name=document.getElementById('chapter-name').value.trim();
   const targetDate=document.getElementById('chapter-target').value||null;
@@ -2153,6 +2257,7 @@ function saveChapter(){
   persist();closeModal('modal-chapter');activeSub=subjectId;renderPrep();
 }
 function toggleCh(id){
+  if(currentRole==='parent'){alert('Parents can only view — ask your child to mark chapters!');return}
   const c=chapters.find(x=>x.id===id);
   if(c){c.done=!c.done;persist();updateStreak();renderPrep();if(currentPage==='dash')renderDash();if(currentPage==='today')renderToday()}
 }
@@ -2191,6 +2296,7 @@ function exportICS(){
 //  RESET
 // ═══════════════════════════════════════════════════════════
 function resetAll(){
+  if(currentRole==='parent'){alert('Parents cannot reset student data!');return}
   if(!confirm('Delete ALL data? Even Shin-chan cannot recover it!'))return;
   exams=[];idates=[];chapters=[];streak={lastDate:null,count:0};
   persist();sv(LS_S,streak);renderPage(currentPage);
@@ -2223,6 +2329,28 @@ setTimeout(()=>{
 // ═══════════════════════════════════════════════════════════
 const QUOTES=['Ehhhh?! Another exam?! 😱','Action Kamen says: Don\'t skip chapters! 🦸','Buta no hizama de nugitataho! Study now! 🐷','Mama will be angry if you don\'t study! 👩','Nene-chan finishes chapters on time. 📚','Bo-chan barely talks but always studies! 📖','Kasukabe Defence Force: Defend your marks! 🛡️','Nanako-sensei says give your best! 🌸','Even Shiro (the dog) knows this chapter! 🐶','Don\'t be lazy like me — Shin-chan 😅','Yoshinaga-sensei is watching your progress! 👀','Mitzi (mama) says no TV until you study! 📺'];
 function shinMessage(){alert('💬 Shin-chan says:\n\n'+QUOTES[Math.floor(Math.random()*QUOTES.length)])}
+
+// ═══════════════════════════════════════════════════════════
+//  TOAST & BANNER HELPERS
+// ═══════════════════════════════════════════════════════════
+let _toastTimer = null;
+function showToast(msg, type='', duration=3500){
+  const el = document.getElementById('global-toast');
+  if(!el) return;
+  el.textContent = msg;
+  el.className = 'toast' + (type ? ' '+type : '');
+  // Force reflow then show
+  void el.offsetWidth;
+  el.classList.add('show');
+  if(_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(()=>{ el.classList.remove('show'); }, duration);
+}
+
+function showPreloadBanner(text){
+  const el = document.getElementById('preload-banner');
+  const tx = document.getElementById('preload-banner-text');
+  if(el && tx){ tx.textContent = text; el.classList.remove('hidden'); }
+}
 
 // ═══════════════════════════════════════════════════════════
 //  BOOT
